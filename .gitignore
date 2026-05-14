@@ -1,0 +1,5 @@
+**/agent-spec
+node_modules/
+dist/
+.retrospect/
+*.js.map

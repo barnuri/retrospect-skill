@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FailureMemoryEntry",
+  "description": "Repeated mistakes, bugs, and corrective learnings",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "timestamp", "type", "content", "tags", "confidence", "source"],
+    "properties": {
+      "id": { "type": "string", "format": "uuid" },
+      "timestamp": { "type": "string", "format": "date-time" },
+      "type": { "type": "string", "examples": ["failure-pattern", "anti-pattern", "recurring-bug"] },
+      "content": { "type": "string" },
+      "tags": { "type": "array", "items": { "type": "string" } },
+      "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+      "source": { "type": "string" },
+      "occurrenceCount": { "type": "integer", "minimum": 1 }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "retrospect",
+  "description": "Reflective self-improvement, memory evolution, and instruction-architecture optimization system for Claude Code. One skill (/retrospect) with modes for session analysis, learning, memory inspection, architecture review, and workflow evolution. Includes passive hook-based learning sensors and a local stdio MCP server.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Bar Nuri",
+    "email": "barnu@checkpoint.com"
+  },
+  "license": "MIT",
+  "keywords": ["reflection", "memory", "self-improvement", "workflow", "learning", "mcp"],
+  "skills": [
+    "./skills/retrospect"
+  ],
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": {
+    "retrospect": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/mcp/server.js"]
+    }
+  }
+}
