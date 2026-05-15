@@ -115,6 +115,92 @@ app.delete('/api/dirs', (req: Request, res: Response) => {
   res.json({ ok: true, known })
 })
 
+// ── Apply pending reflections ─────────────────────────────
+
+const VALID_LAYERS = new Set(['session', 'user', 'repo', 'failure', 'meta', 'evolution'])
+
+function targetToLayer(target?: string): string | null {
+  if (!target) return null
+  const t = target.toLowerCase()
+  if (VALID_LAYERS.has(t)) return t
+  if (t.includes('user'))    return 'user'
+  if (t.includes('repo'))    return 'repo'
+  if (t.includes('fail'))    return 'failure'
+  if (t.includes('meta'))    return 'meta'
+  if (t.includes('evol'))    return 'evolution'
+  if (t.includes('session')) return 'session'
+  return null
+}
+
+app.post('/api/apply', (req: Request, res: Response) => {
+  const { reflections: items, dir: reqDir } = req.body as { reflections?: unknown[]; dir?: string }
+  if (!Array.isArray(items) || items.length === 0) {
+    res.status(400).json({ error: 'reflections array is required' }); return
+  }
+
+  const dir = reqDir ? path.join(reqDir, '.retrospect') : DEFAULT_DIR
+
+  // Prevent path traversal — dir must resolve to a known project's .retrospect folder
+  if (reqDir) {
+    const currentProject = DEFAULT_DIR.endsWith('/.retrospect') ? path.dirname(DEFAULT_DIR) : DEFAULT_DIR
+    const allKnown = [currentProject, ...readKnownDirs()]
+    const resolved = path.resolve(dir)
+    const known = allKnown.some(d => resolved === path.resolve(path.join(d, '.retrospect')))
+    if (!known) { res.status(403).json({ error: 'dir not in known projects' }); return }
+  }
+
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+
+  const now = new Date().toISOString()
+
+  // Load existing applied log
+  let appliedEntries: Record<string, unknown>[] = []
+  const existingApplied = readJSON(dir, 'applied.json')
+  if (Array.isArray(existingApplied)) appliedEntries = existingApplied as Record<string, unknown>[]
+
+  let written = 0
+
+  for (const raw of items) {
+    const r = raw as Record<string, unknown>
+    const target = ((r.recommended_target ?? r.target) as string | undefined)
+    const layer = targetToLayer(target)
+    if (!layer) continue  // skip file-patch targets — CLI only
+
+    // Append to memory layer
+    const memPath = path.join(dir, `memory-${layer}.json`)
+    let memEntries: Record<string, unknown>[] = []
+    const existingMem = readJSON(dir, `memory-${layer}.json`)
+    if (Array.isArray(existingMem)) memEntries = existingMem as Record<string, unknown>[]
+
+    memEntries.push({
+      content:   r.correction ?? r.summary ?? r.task ?? '',
+      type:      layer,
+      confidence: r.confidence,
+      timestamp: now,
+      source:    'pending-apply',
+      task:      r.task,
+    })
+    fs.writeFileSync(memPath, JSON.stringify(memEntries, null, 2))
+
+    // Record in applied log
+    appliedEntries.push({
+      id:               `apply-${Date.now()}-${written}`,
+      timestamp:        now,
+      source_timestamp: r.timestamp,
+      type:             'memory_write',
+      target:           layer,
+      summary:          (r.task ?? r.summary ?? r.correction ?? '') as string,
+      confidence:       r.confidence as number,
+      content:          r.correction as string,
+    })
+
+    written++
+  }
+
+  fs.writeFileSync(path.join(dir, 'applied.json'), JSON.stringify(appliedEntries, null, 2))
+  res.json({ written })
+})
+
 // ── Static ────────────────────────────────────────────────
 
 app.use(express.static(path.join(__dirname, 'public')))

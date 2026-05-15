@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { LayoutGrid, List, RefreshCw, TrendingUp, Clock, Circle, FolderOpen, CheckCircle2 } from 'lucide-react'
+import { LayoutGrid, List, RefreshCw, TrendingUp, Clock, Circle, FolderOpen, CheckCircle2, Layers, Inbox } from 'lucide-react'
 import type { Tab } from '../App'
+import { ALL_DIRS } from '../types'
 
 const NAV: { id: Tab; label: string; Icon: React.FC<{ size: number }> }[] = [
   { id: 'overview',    label: 'Overview',    Icon: LayoutGrid },
@@ -9,6 +10,7 @@ const NAV: { id: Tab; label: string; Icon: React.FC<{ size: number }> }[] = [
   { id: 'evolution',   label: 'Evolution',   Icon: TrendingUp },
   { id: 'session',     label: 'Session',     Icon: Clock },
   { id: 'applied',     label: 'Applied',     Icon: CheckCircle2 },
+  { id: 'pending',     label: 'Pending',     Icon: Inbox },
 ]
 
 function basename(p: string) {
@@ -23,9 +25,10 @@ interface SidebarProps {
   dirs: string[]
   selectedDir: string
   onDirChange: (dir: string) => void
+  pendingCount?: number
 }
 
-export function Sidebar({ tab, onTab, refreshing, lastFetched, dirs, selectedDir, onDirChange }: SidebarProps) {
+export function Sidebar({ tab, onTab, refreshing, lastFetched, dirs, selectedDir, onDirChange, pendingCount = 0 }: SidebarProps) {
   const [ago, setAgo] = useState('')
 
   useEffect(() => {
@@ -68,13 +71,13 @@ export function Sidebar({ tab, onTab, refreshing, lastFetched, dirs, selectedDir
             textTransform: 'uppercase', letterSpacing: '0.07em',
             marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5,
           }}>
-            <FolderOpen size={11} />
+            {selectedDir === ALL_DIRS ? <Layers size={11} /> : <FolderOpen size={11} />}
             Project
           </div>
           <select
             value={selectedDir}
             onChange={e => onDirChange(e.target.value)}
-            title={selectedDir}
+            title={selectedDir === ALL_DIRS ? 'All projects merged' : selectedDir}
             aria-label="Select project directory"
             style={{
               width: '100%', background: 'var(--bg3)',
@@ -84,20 +87,21 @@ export function Sidebar({ tab, onTab, refreshing, lastFetched, dirs, selectedDir
               outline: 'none',
             }}
           >
+            <option value={ALL_DIRS} style={{ background: 'var(--bg2)' }}>
+              All Projects ({dirs.length})
+            </option>
             {dirs.map(d => (
               <option key={d} value={d} style={{ background: 'var(--bg2)' }}>
                 {basename(d)}
               </option>
             ))}
           </select>
-          {selectedDir && (
-            <div style={{
-              fontSize: 10, color: 'var(--text-muted)', marginTop: 3,
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            }} title={selectedDir}>
-              {selectedDir}
-            </div>
-          )}
+          <div style={{
+            fontSize: 10, color: 'var(--text-muted)', marginTop: 3,
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          }} title={selectedDir === ALL_DIRS ? 'All projects merged' : selectedDir}>
+            {selectedDir === ALL_DIRS ? 'merged view' : selectedDir}
+          </div>
         </div>
       )}
 
@@ -105,11 +109,12 @@ export function Sidebar({ tab, onTab, refreshing, lastFetched, dirs, selectedDir
       <nav style={{ flex: 1, padding: '8px 0', overflowY: 'auto' }}>
         {NAV.map(({ id, label, Icon }) => {
           const active = tab === id
+          const badge = id === 'pending' && pendingCount > 0 ? pendingCount : 0
           return (
             <button
               key={id}
               onClick={() => onTab(id)}
-              aria-label={label}
+              aria-label={badge ? `${label} (${badge} pending)` : label}
               aria-current={active ? 'page' : undefined}
               style={{
                 display: 'flex', alignItems: 'center', gap: 9,
@@ -129,7 +134,15 @@ export function Sidebar({ tab, onTab, refreshing, lastFetched, dirs, selectedDir
               onMouseLeave={e => { if (!active) (e.currentTarget as HTMLElement).style.background = 'transparent' }}
             >
               <Icon size={15} />
-              <span className={active ? 'nav-active-glow' : undefined}>{label}</span>
+              <span className={active ? 'nav-active-glow' : undefined} style={{ flex: 1 }}>{label}</span>
+              {badge > 0 && (
+                <span style={{
+                  background: 'var(--orange)', color: '#000',
+                  fontSize: 10, fontWeight: 700,
+                  borderRadius: 10, padding: '1px 6px',
+                  lineHeight: 1.6, flexShrink: 0,
+                }}>{badge}</span>
+              )}
             </button>
           )
         })}

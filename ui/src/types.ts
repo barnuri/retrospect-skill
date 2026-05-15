@@ -1,3 +1,5 @@
+export const ALL_DIRS = '__ALL__'
+
 export type LayerName = 'session' | 'user' | 'repo' | 'failure' | 'meta' | 'evolution'
 
 export const LAYERS: LayerName[] = ['session', 'user', 'repo', 'failure', 'meta', 'evolution']
@@ -25,6 +27,7 @@ export interface Reflection {
   recommended_target?: string
   target?: string
   timestamp?: string
+  _source?: string
 }
 
 export interface SessionSummary {
@@ -51,11 +54,13 @@ export interface Overview {
 export interface AppliedEntry {
   id?: string
   timestamp?: string
+  source_timestamp?: string
   type?: 'memory_write' | 'file_patch' | string
   target?: string
   summary?: string
   confidence?: number
   content?: string
+  _source?: string
 }
 
 export interface AppData {

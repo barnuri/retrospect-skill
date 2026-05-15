@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Search } from 'lucide-react'
-import { ConfBadge, LayerBadge } from './shared/Badge'
+import { ConfBadge, LayerBadge, SourceBadge } from './shared/Badge'
 import { EmptyState } from './shared/EmptyState'
 import type { AppData, LayerName, MemoryEntry } from '../types'
 import { LAYERS } from '../types'
@@ -33,6 +33,11 @@ function ExpandableRow({ entry, layer }: { entry: MemoryEntry; layer: LayerName 
       >
         <td style={{ padding: '9px 14px', borderBottom: '1px solid var(--border)', verticalAlign: 'top' }}>
           <LayerBadge layer={type} />
+          {entry._source && (
+            <div style={{ marginTop: 3 }}>
+              <SourceBadge source={entry._source as string} />
+            </div>
+          )}
         </td>
         <td style={{ padding: '9px 14px', borderBottom: '1px solid var(--border)', verticalAlign: 'top', maxWidth: 420 }}>
           <span style={{ opacity: 0.4, fontSize: 10, marginRight: 5, display: 'inline-block', transition: 'transform 0.15s', transform: open ? 'rotate(90deg)' : 'none' }}>▶</span>

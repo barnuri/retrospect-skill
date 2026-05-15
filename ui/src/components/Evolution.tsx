@@ -1,4 +1,4 @@
-import { ConfBadge, LayerBadge } from './shared/Badge'
+import { ConfBadge, LayerBadge, SourceBadge } from './shared/Badge'
 import { EmptyState } from './shared/EmptyState'
 import type { MemoryEntry } from '../types'
 
@@ -38,6 +38,7 @@ export function Evolution({ items }: { items: MemoryEntry[] }) {
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                   <LayerBadge layer={e.type ?? 'evolution'} />
+                  {e._source && <SourceBadge source={e._source as string} />}
                   <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>{fmtDate(ts as string | undefined)}</span>
                   {e.confidence != null && <ConfBadge value={e.confidence} />}
                 </div>

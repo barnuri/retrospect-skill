@@ -22,6 +22,15 @@ export function LayerBadge({ layer }: { layer: string }) {
   return <span className={`badge badge-${LAYER_COLOR[layer] ?? 'gray'}`}>{layer}</span>
 }
 
+export function SourceBadge({ source }: { source?: string }) {
+  if (!source) return null
+  return (
+    <span className="badge badge-gray" style={{ fontFamily: 'var(--mono)', fontSize: 10, opacity: 0.8 }}>
+      {source}
+    </span>
+  )
+}
+
 export function TargetBadge({ target }: { target?: string }) {
   if (!target) return null
   let cls = 'gray'

@@ -66,9 +66,10 @@ function liveStats(events: Record<string, unknown>[]) {
 interface SessionProps {
   session: SessionSummary
   events: Record<string, unknown>[]
+  isAggregate?: boolean
 }
 
-export function Session({ session, events }: SessionProps) {
+export function Session({ session, events, isAggregate }: SessionProps) {
   const last20 = [...events].slice(-20).reverse()
   const live = liveStats(events)
   const hasLiveEvents = events.length > 0
@@ -98,11 +99,20 @@ export function Session({ session, events }: SessionProps) {
           }}>Live</span>
         )}
       </div>
-      <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 24 }}>
+      <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: isAggregate ? 10 : 24 }}>
         {hasLiveEvents
           ? 'Live stats from current session events log'
           : 'Last completed session summary'}
       </p>
+      {isAggregate && (
+        <div style={{
+          fontSize: 11, color: 'var(--text-muted)', marginBottom: 20,
+          background: 'var(--bg2)', border: '1px solid var(--border)',
+          borderRadius: 6, padding: '7px 12px',
+        }}>
+          Aggregate mode — showing most recent session. Select a specific project for full session details.
+        </div>
+      )}
 
       <SectionTitle>Summary</SectionTitle>
       <KVBlock

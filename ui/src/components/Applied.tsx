@@ -1,4 +1,5 @@
 import { EmptyState } from './shared/EmptyState'
+import { SourceBadge } from './shared/Badge'
 import type { AppliedEntry } from '../types'
 
 function fmtDate(ts?: string) {
@@ -69,6 +70,7 @@ function AppliedCard({ item }: { item: AppliedEntry }) {
       {/* Header row */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
         <TypeBadge type={item.type} />
+        {item._source && <SourceBadge source={item._source} />}
         <span style={{
           fontSize: 12, fontWeight: 600, color: 'var(--text-bright)',
           fontFamily: 'var(--mono)', background: 'var(--bg3)',
