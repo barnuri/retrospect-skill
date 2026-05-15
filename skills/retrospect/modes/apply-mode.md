@@ -49,6 +49,7 @@ For each approved patch:
 2. Apply the minimal change (append, insert, or targeted replace)
 3. Write the file back
 4. Mark the reflection as `status: "applied"` in `.retrospect/reflections.json`
+5. Append an entry to `.retrospect/applied.json` so the UI shows what was applied
 
 For `.retrospect/reflections.json` update:
 ```json
@@ -60,7 +61,20 @@ For `.retrospect/reflections.json` update:
 }
 ```
 
-Preserve the rest of the entry. Append, never overwrite.
+For `.retrospect/applied.json` append (read, push, write):
+```json
+{
+  "id": "<uuid>",
+  "timestamp": "<ISO timestamp>",
+  "type": "file_patch",
+  "target": "<relative path to file, e.g. CLAUDE.md or skills/foo/SKILL.md>",
+  "summary": "<one-line description of what changed>",
+  "confidence": <0.0–1.0>,
+  "content": "<exact text that was added or changed>"
+}
+```
+
+Preserve the rest of each entry. Append only, never overwrite either file.
 
 ## Step 4 — Summary
 

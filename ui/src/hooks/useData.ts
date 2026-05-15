@@ -1,13 +1,21 @@
 import { useState, useEffect, useCallback } from 'react'
 import { LAYERS, EMPTY_DATA, type AppData, type LayerName } from '../types'
 
-async function fetchAll(): Promise<AppData> {
-  const [overview, session, reflections, events, ...memories] = await Promise.allSettled([
-    fetch('/api/overview').then(r => r.json()),
-    fetch('/api/session').then(r => r.json()),
-    fetch('/api/reflections').then(r => r.json()),
-    fetch('/api/events').then(r => r.json()),
-    ...LAYERS.map(l => fetch(`/api/memory/${l}`).then(r => r.json())),
+type MemoryEntry = AppData['memory'][LayerName][number]
+
+function qs(dir?: string) {
+  return dir ? `?dir=${encodeURIComponent(dir)}` : ''
+}
+
+async function fetchAll(dir?: string): Promise<AppData> {
+  const q = qs(dir)
+  const [overview, session, reflections, events, applied, ...memories] = await Promise.allSettled([
+    fetch(`/api/overview${q}`).then(r => r.json()),
+    fetch(`/api/session${q}`).then(r => r.json()),
+    fetch(`/api/reflections${q}`).then(r => r.json()),
+    fetch(`/api/events${q}`).then(r => r.json()),
+    fetch(`/api/applied${q}`).then(r => r.json()),
+    ...LAYERS.map(l => fetch(`/api/memory/${l}${q}`).then(r => r.json())),
   ])
 
   const get = <T>(res: PromiseSettledResult<T>, fb: T): T =>
@@ -21,25 +29,25 @@ async function fetchAll(): Promise<AppData> {
     session: get(session, {}),
     reflections: get(reflections, []),
     events: get(events, []),
+    applied: get(applied, []),
     memory,
     lastFetched: new Date(),
   }
 }
 
-type MemoryEntry = AppData['memory'][LayerName][number]
-
-export function useData(intervalMs = 5000) {
+export function useData(dir?: string, intervalMs = 5000) {
   const [data, setData] = useState<AppData>(EMPTY_DATA)
   const [refreshing, setRefreshing] = useState(false)
 
   const refresh = useCallback(async () => {
+    setData(EMPTY_DATA)
     setRefreshing(true)
     try {
-      setData(await fetchAll())
+      setData(await fetchAll(dir))
     } finally {
       setRefreshing(false)
     }
-  }, [])
+  }, [dir])
 
   useEffect(() => {
     refresh()
@@ -47,5 +55,5 @@ export function useData(intervalMs = 5000) {
     return () => clearInterval(id)
   }, [refresh, intervalMs])
 
-  return { data, refreshing }
+  return { data, refreshing, refresh }
 }

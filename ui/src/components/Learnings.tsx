@@ -92,7 +92,7 @@ export function Learnings({ data }: { data: AppData }) {
                 padding: '4px 12px', borderRadius: 20,
                 fontSize: 12, fontWeight: 600, cursor: 'pointer',
                 border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
-                background: active ? 'rgba(88,166,255,0.12)' : 'var(--bg2)',
+                background: active ? 'rgba(34,197,94,0.12)' : 'var(--bg2)',
                 color: active ? 'var(--accent)' : 'var(--text-muted)',
                 display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit',
                 transition: 'all 0.12s',
@@ -100,7 +100,7 @@ export function Learnings({ data }: { data: AppData }) {
             >
               {l}
               <span style={{
-                background: active ? 'rgba(88,166,255,0.2)' : 'var(--bg3)',
+                background: active ? 'rgba(34,197,94,0.2)' : 'var(--bg3)',
                 borderRadius: 8, padding: '0 5px', fontSize: 10,
                 color: active ? 'var(--accent)' : 'var(--text-muted)',
               }}>{count}</span>

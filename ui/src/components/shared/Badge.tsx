@@ -10,7 +10,7 @@ export function ConfBadge({ value }: { value?: number | null }) {
   const fill = value >= 0.85 ? 'var(--green)' : value >= 0.70 ? 'var(--yellow)' : 'var(--red)'
   return (
     <span className="conf-wrap">
-      <span className={`badge badge-${cls}`}>{pct}%</span>
+      <span className={`badge badge-${cls} tabular`}>{pct}%</span>
       <span className="conf-bar-bg">
         <span className="conf-bar-fill" style={{ width: `${pct}%`, background: fill }} />
       </span>

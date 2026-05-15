@@ -28,7 +28,7 @@ describe("readMemory", () => {
     const dir = path.join(tmpDir, ".retrospect");
     fs.mkdirSync(dir);
     fs.writeFileSync(
-      path.join(dir, "session-memory.json"),
+      path.join(dir, "memory-session.json"),
       JSON.stringify([{ id: "abc", timestamp: "2026-01-01T00:00:00Z", type: "test", content: "hello", tags: [], confidence: 0.8, source: "test" }])
     );
     const result = readMemory("session");
@@ -102,6 +102,6 @@ describe("getMemoryPath", () => {
   it("returns correct path for valid layer", () => {
     const p = getMemoryPath("session");
     expect(p).toContain(".retrospect");
-    expect(p).toContain("session-memory.json");
+    expect(p).toContain("memory-session.json");
   });
 });

@@ -37,12 +37,12 @@ export interface MemoryFilter {
 }
 
 const LAYER_FILE_MAP: Record<MemoryLayer, string> = {
-  session: "session-memory.json",
-  user: "user-memory.json",
-  repo: "repo-memory.json",
-  failure: "failure-memory.json",
-  meta: "meta-learning.json",
-  evolution: "evolution-history.json",
+  session:   "memory-session.json",
+  user:      "memory-user.json",
+  repo:      "memory-repo.json",
+  failure:   "memory-failure.json",
+  meta:      "memory-meta.json",
+  evolution: "memory-evolution.json",
 };
 
 function getRetrospectDir(): string {
@@ -94,6 +94,41 @@ export function readMemory(layer: MemoryLayer): MemoryEntry[] {
   );
 }
 
+export interface AppliedEntry {
+  readonly id: string;
+  readonly timestamp: string;
+  readonly type: "memory_write" | "file_patch";
+  readonly target: string;
+  readonly summary: string;
+  readonly confidence: number;
+  readonly content?: string;
+}
+
+function getAppliedPath(): string {
+  return path.join(getRetrospectDir(), "applied.json");
+}
+
+export function appendApplied(entry: Omit<AppliedEntry, "id" | "timestamp">): void {
+  ensureRetrospectDir();
+  const full: AppliedEntry = {
+    id: randomUUID(),
+    timestamp: new Date().toISOString(),
+    ...entry,
+  };
+  const filePath = getAppliedPath();
+  let existing: AppliedEntry[] = [];
+  if (fs.existsSync(filePath)) {
+    try { existing = JSON.parse(fs.readFileSync(filePath, "utf-8")) as AppliedEntry[]; } catch { /* ignore */ }
+  }
+  fs.writeFileSync(filePath, JSON.stringify([...existing, full], null, 2));
+}
+
+export function readApplied(): AppliedEntry[] {
+  const filePath = getAppliedPath();
+  if (!fs.existsSync(filePath)) return [];
+  try { return JSON.parse(fs.readFileSync(filePath, "utf-8")) as AppliedEntry[]; } catch { return []; }
+}
+
 export function writeMemory(
   layer: MemoryLayer,
   entry: Omit<MemoryEntry, "id" | "timestamp">
@@ -108,6 +143,16 @@ export function writeMemory(
   const existing = readMemory(layer);
   const updated = [...existing, fullEntry];
   fs.writeFileSync(getMemoryPath(layer), JSON.stringify(updated, null, 2));
+
+  // Log to applied.json so the UI can display what retrospect has written
+  appendApplied({
+    type: "memory_write",
+    target: `${layer}-memory`,
+    summary: fullEntry.content.slice(0, 120),
+    confidence: fullEntry.confidence,
+    content: fullEntry.content,
+  });
+
   return fullEntry;
 }
 

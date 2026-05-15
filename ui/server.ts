@@ -54,6 +54,10 @@ app.get('/api/session', (req: Request, res: Response) => {
   res.json(readJSON(getDir(req), 'session-summary.json') ?? {})
 })
 
+app.get('/api/applied', (req: Request, res: Response) => {
+  res.json(readJSON(getDir(req), 'applied.json') ?? [])
+})
+
 app.get('/api/events', (req: Request, res: Response) => {
   try {
     const raw = fs.readFileSync(path.join(getDir(req), 'events.log'), 'utf-8')

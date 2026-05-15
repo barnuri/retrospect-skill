@@ -48,11 +48,22 @@ export interface Overview {
   reflections: number
 }
 
+export interface AppliedEntry {
+  id?: string
+  timestamp?: string
+  type?: 'memory_write' | 'file_patch' | string
+  target?: string
+  summary?: string
+  confidence?: number
+  content?: string
+}
+
 export interface AppData {
   overview: Overview
   session: SessionSummary
   reflections: Reflection[]
   events: Record<string, unknown>[]
+  applied: AppliedEntry[]
   memory: Record<LayerName, MemoryEntry[]>
   lastFetched: Date | null
 }
@@ -62,6 +73,7 @@ export const EMPTY_DATA: AppData = {
   session: {},
   reflections: [],
   events: [],
+  applied: [],
   memory: { session: [], user: [], repo: [], failure: [], meta: [], evolution: [] },
   lastFetched: null,
 }
