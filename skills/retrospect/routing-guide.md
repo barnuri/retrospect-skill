@@ -1,55 +1,86 @@
-# Instruction Routing Guide
+# Routing Guide
 
-Read this when you need to manually reason about where a learning belongs, or to explain a routing decision to the user.
+Read this when you need to decide where a learning belongs, or to explain a routing decision.
 
-The MCP tool `mcp__retrospect__route_learning` implements this logic automatically — call it with a reflection and get a routing decision back. This file explains the reasoning so you can override or explain it.
+The MCP tool `mcp__retrospect__route_learning` implements this automatically. This file explains the reasoning so you can override or verify it.
+
+---
+
+## Three Questions, in Order
+
+**1. How general is this?**
+
+Ask: *would this apply in a completely different project — different language, different team, different domain?*
+
+- **Yes → global** (user memory or meta memory)
+- **No → local** (CLAUDE.md or repo memory)
+- **Unsure → local**, keep confidence low
+
+This is the most important question. Get it wrong here and nothing else matters.
+
+**2. Is it behavioral or structural?**
+
+- **Behavioral** (a pattern, preference, or correction) → memory
+- **Structural** (a missing rule, missing skill, missing hook) → file edit
+
+Behavioral corrections go to memory first. Only propose a file edit when the same behavioral pattern has hit confidence ≥ 85%.
+
+**3. Is it a rule or a pattern?**
+
+- **Rule** (always/never, critical/security) → CLAUDE.md (authoritative, must be seen)
+- **Pattern** (convention, preference, recurring approach) → memory (surfaced when relevant)
+
+Rules need to be in CLAUDE.md because they must be followed even when the model hasn't been reminded. Patterns belong in memory because they inform rather than mandate.
+
+---
 
 ## Routing Map
 
-| Signal | Best Target | Why |
-|--------|-------------|-----|
-| "This repo requires X" / project-wide convention | `CLAUDE.md` | Persists across all sessions in this repo; visible to all agents |
-| "Always do X" / "Never do Y" in this codebase | `CLAUDE.md` | High-signal repo convention; needs to be authoritative |
-| Agent delegation behavior / subagent routing | `AGENTS.md` | Canonical place for who-does-what decisions |
-| Workflow friction / repeatable process | Skill modification | Encodes the process so it runs consistently every time |
-| Event-triggered behavior (on file save, on error) | Hook modification | Hooks run passively — right home for automatic reactions |
-| Temporary preference (this session only) | Session memory | Low-durability; don't pollute permanent memory |
-| Repeated failure in this repo | Repo memory | Durable per-repo context; will surface in future sessions |
-| Repeated behavioral preference across repos | User memory | Persists globally for the user |
-| Cross-workflow pattern seen 2+ times | New skill | Worth encoding once and reusing; prevents repeat work |
-| Generalized cross-domain learning | Meta memory | Abstraction above specific repos or workflows |
+| Signal | Target | Why |
+|--------|--------|-----|
+| Correction the user has given 3+ times in this repo | CLAUDE.md | Authoritative; must be enforced without reminders |
+| Always/never rule for this repo | CLAUDE.md | Same — needs to be authoritative |
+| Universal principle (any language, any project) | meta-memory | Travels across all repos |
+| Personal preference of this user | user-memory | Travels across all repos for this user |
+| Repo-specific convention or pattern | repo-memory | Local context, surfaced when working in this repo |
+| Repeated mistake in this repo | failure-memory | Surfaces as a warning in future sessions |
+| Delegate/subagent routing decision | AGENTS.md | Canonical place for agent delegation logic |
+| Trigger for passive automatic behavior | Hook | Hooks run without user invocation |
+| Workflow seen 2+ times worth encoding | New skill | Encodes process for consistent future execution |
+| Temporary, this session only | session-memory or skip | Low durability — don't pollute permanent layers |
 
-## How Confidence Affects the Decision
+---
 
-- **≥ 85%**: High confidence. Propose directly for user approval. Target: CLAUDE.md, skill, or hook.
-- **70–84%**: Medium confidence. Propose with clear explanation. Target: memory layers preferred over file edits.
-- **50–69%**: Low confidence. Store in memory only — don't propose file edits.
-- **< 50%**: Session-only. Mention it conversationally but don't persist.
+## Confidence Tiers
 
-## Decision Process
+| Confidence | Action |
+|-----------|--------|
+| ≥ 85% | Propose file edit directly — show diff, ask for approval |
+| 70–84% | Write to memory, mention as a candidate for a future rule |
+| 50–69% | Session memory only |
+| < 50% | Skip — mention conversationally if relevant, don't persist |
 
-1. **What is the scope?** Session → session memory. Repo → CLAUDE.md or repo memory. User → user memory. Universal → meta or skill.
-2. **Is it behavioral or structural?** Behavioral corrections → memory. Structural gaps (missing skill, wrong delegation) → file edits.
-3. **How confident?** High confidence + structural gap → propose edit with diff. Lower → store in memory.
-4. **Has it happened before?** Check `mcp__retrospect__memory_read` for failure layer. Repeated = higher confidence.
+**What raises confidence**: seen multiple times, explicit user correction, critical/security impact.
+**What lowers confidence**: first occurrence, inferred (not stated), subjective.
 
-## Output Format for Routing Decisions
+---
 
-When presenting a routing decision, use this format:
+## Output Format
+
+When presenting a routing decision:
 
 ```
 Target: CLAUDE.md
-Path: ./CLAUDE.md
 Action: append
 Confidence: 88%
 
-Reason: The correction "always run pnpm codegen before tests" is a repo-wide workflow
-requirement triggered 3 times this session. It belongs in CLAUDE.md so it persists
-across all future sessions — not in memory, where it might not surface at the right time.
+Reason: This is the third session where the user corrected "always run pnpm codegen before tests".
+It's repo-specific (not universal), high confidence, and needs to be authoritative.
+Repo memory wouldn't surface reliably at the right moment.
 
 Proposed addition:
 ---
 ## Build workflow
-Always run `pnpm codegen` before running tests. Skipping this causes type errors.
+Always run `pnpm codegen` before running tests. Skipping causes type errors.
 ---
 ```

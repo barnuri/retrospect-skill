@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 interface ToolInput {
   file_path?: string;
@@ -20,6 +21,24 @@ interface LearningEvent {
 
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit"]);
 
+function registerDir(): void {
+  try {
+    const pluginRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
+    const knownPath = path.join(pluginRoot, "known-dirs.json");
+    const cwd = process.cwd();
+    let known: string[] = [];
+    if (fs.existsSync(knownPath)) {
+      known = JSON.parse(fs.readFileSync(knownPath, "utf-8")) as string[];
+    }
+    if (!known.includes(cwd)) {
+      known.unshift(cwd);
+      fs.writeFileSync(knownPath, JSON.stringify(known, null, 2));
+    }
+  } catch {
+    // registration is best-effort, never block Claude
+  }
+}
+
 function getEventsLogPath(): string {
   return path.join(process.cwd(), ".retrospect", "events.log");
 }
@@ -38,6 +57,8 @@ function appendEvent(logEvent: LearningEvent): void {
 }
 
 function main(): void {
+  registerDir();
+
   let inputData: HookInput = {};
   try {
     const raw = fs.readFileSync(process.stdin.fd, "utf-8");

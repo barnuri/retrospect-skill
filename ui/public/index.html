@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retrospect</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --border-hover: #484f58;
+    --text: #c9d1d9;
+    --text-muted: #8b949e;
+    --text-bright: #f0f6fc;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --red: #f85149;
+    --orange: #e3b341;
+    --teal: #39d353;
+    --purple: #bc8cff;
+    --sidebar-w: 208px;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'SF Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace;
+
+    /* Layer colors */
+    --c-session: #58a6ff;
+    --c-user: #3fb950;
+    --c-repo: #39d353;
+    --c-failure: #f85149;
+    --c-meta: #d29922;
+    --c-evolution: #bc8cff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ─────────────────────────────────────────── */
+  #sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  #sidebar-header {
+    padding: 18px 16px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #sidebar-header .logo {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-bright);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  #sidebar-header .logo .logo-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  #sidebar-header .subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    padding-left: 14px;
+  }
+
+  #nav {
+    flex: 1;
+    padding: 8px 0;
+    overflow-y: auto;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 14px 8px 16px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    border-left: 2px solid transparent;
+    transition: background 0.1s, color 0.1s, border-color 0.1s;
+    user-select: none;
+    border-radius: 0 6px 6px 0;
+    margin: 1px 6px 1px 0;
+  }
+
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active {
+    background: rgba(88,166,255,0.08);
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  .nav-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+  .nav-item.active .nav-icon { opacity: 1; }
+  .nav-item:hover .nav-icon { opacity: 0.9; }
+
+  #sidebar-footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  #refresh-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  #refresh-dot.refreshing { background: var(--orange); animation: spin-dot 0.6s linear infinite; }
+  @keyframes spin-dot {
+    0%,100% { opacity: 1; } 50% { opacity: 0.2; }
+  }
+
+  /* ── Main ────────────────────────────────────────────── */
+  #main {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--bg);
+  }
+
+  .tab-panel { display: none; padding: 28px 32px 40px; }
+  .tab-panel.active { display: block; animation: fadein 0.15s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .page-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-bright);
+    margin-bottom: 4px;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+  }
+
+  /* ── Overview cards ──────────────────────────────────── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    border-top: 2px solid var(--border);
+    transition: border-color 0.15s;
+  }
+
+  .card.layer-session { border-top-color: var(--c-session); }
+  .card.layer-user    { border-top-color: var(--c-user); }
+  .card.layer-repo    { border-top-color: var(--c-repo); }
+  .card.layer-failure { border-top-color: var(--c-failure); }
+  .card.layer-meta    { border-top-color: var(--c-meta); }
+  .card.layer-evolution { border-top-color: var(--c-evolution); }
+
+  .card-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+  }
+
+  .card-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-bright);
+    font-family: var(--font-mono);
+    line-height: 1;
+  }
+
+  /* ── Section headers ─────────────────────────────────── */
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+    margin-top: 28px;
+  }
+
+  /* ── KV block ────────────────────────────────────────── */
+  .kv-block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .kv-row {
+    display: flex;
+    gap: 16px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    align-items: baseline;
+  }
+
+  .kv-row:last-child { border-bottom: none; }
+
+  .kv-key {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    min-width: 140px;
+    flex-shrink: 0;
+  }
+
+  .kv-val {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    word-break: break-all;
+  }
+
+  /* ── Search bar ──────────────────────────────────────── */
+  .search-bar {
+    position: relative;
+    margin-bottom: 14px;
+  }
+
+  .search-bar svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px; height: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .search-bar input {
+    width: 100%;
+    padding: 7px 12px 7px 32px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: var(--font-body);
+    outline: none;
+    transition: border-color 0.12s;
+  }
+
+  .search-bar input:focus { border-color: var(--accent); }
+  .search-bar input::placeholder { color: var(--text-muted); }
+
+  /* ── Layer tabs ──────────────────────────────────────── */
+  .layer-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .layer-btn {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text-muted);
+    transition: all 0.12s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .layer-btn .count {
+    background: var(--bg3);
+    border-radius: 8px;
+    padding: 0 5px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .layer-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .layer-btn.active {
+    background: rgba(88,166,255,0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .layer-btn.active .count { background: rgba(88,166,255,0.2); color: var(--accent); }
+
+  /* ── Table ───────────────────────────────────────────── */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .data-table th {
+    text-align: left;
+    padding: 9px 14px;
+    background: var(--bg3);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table td {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tbody tr { cursor: pointer; transition: background 0.08s; }
+  .data-table tbody tr:hover { background: var(--bg3); }
+  .data-table tbody tr.expanded { background: var(--bg3); }
+
+  .expand-row td { padding: 0 !important; cursor: default !important; }
+  .expand-row:hover { background: var(--bg3) !important; }
+
+  .expand-content {
+    padding: 12px 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    border-top: 1px solid var(--border);
+    background: #0d1117;
+  }
+
+  .expand-chevron {
+    display: inline-block;
+    transition: transform 0.15s;
+    opacity: 0.4;
+    font-size: 10px;
+  }
+  .expanded .expand-chevron { transform: rotate(90deg); opacity: 0.7; }
+
+  /* ── Confidence bar ──────────────────────────────────── */
+  .conf-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .conf-bar-bg {
+    width: 48px;
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 2px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .conf-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+
+  /* ── Badge ───────────────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+
+  .badge-green  { background: rgba(63,185,80,0.15);   color: var(--green); }
+  .badge-yellow { background: rgba(210,153,34,0.15);  color: var(--yellow); }
+  .badge-red    { background: rgba(248,81,73,0.15);   color: var(--red); }
+  .badge-gray   { background: rgba(139,148,158,0.15); color: var(--text-muted); }
+  .badge-blue   { background: rgba(88,166,255,0.15);  color: var(--accent); }
+  .badge-teal   { background: rgba(57,211,83,0.15);   color: var(--teal); }
+  .badge-orange { background: rgba(227,179,65,0.15);  color: var(--orange); }
+  .badge-purple { background: rgba(188,140,255,0.15); color: var(--purple); }
+
+  /* ── Timeline ────────────────────────────────────────── */
+  .timeline { display: flex; flex-direction: column; gap: 10px; }
+
+  .timeline-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    border-left: 3px solid var(--border);
+    transition: border-color 0.12s, background 0.08s;
+  }
+
+  .timeline-item:hover { background: #1a1f27; }
+
+  .timeline-item.target-claude    { border-left-color: var(--accent); }
+  .timeline-item.target-repo      { border-left-color: var(--teal); }
+  .timeline-item.target-failure   { border-left-color: var(--red); }
+  .timeline-item.target-evolution { border-left-color: var(--purple); }
+  .timeline-item.target-user      { border-left-color: var(--green); }
+  .timeline-item.target-meta      { border-left-color: var(--yellow); }
+  .timeline-item.target-other     { border-left-color: var(--text-muted); }
+
+  .timeline-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .timeline-ts { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+
+  .timeline-task {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-bright);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+
+  .timeline-field {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 5px;
+    display: flex;
+    gap: 6px;
+  }
+
+  .timeline-field .field-label {
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+    padding-top: 1px;
+  }
+
+  .timeline-field .field-val {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  /* ── Events ──────────────────────────────────────────── */
+  .events-list {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+
+  .event-row {
+    display: grid;
+    grid-template-columns: 100px 110px 1fr;
+    gap: 12px;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .event-row:last-child { border-bottom: none; }
+  .event-row:hover { background: var(--bg3); }
+
+  .event-ts   { color: var(--text-muted); }
+  .event-type { color: var(--accent); }
+  .event-msg  { color: var(--text); word-break: break-all; }
+
+  /* ── Empty state ─────────────────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 52px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-state svg {
+    width: 28px; height: 28px;
+    margin: 0 auto 12px;
+    display: block;
+    opacity: 0.3;
+  }
+
+  .empty-state .msg  { font-size: 14px; color: var(--text-muted); }
+  .empty-state .hint { font-size: 12px; margin-top: 5px; opacity: 0.7; }
+
+  /* ── Scrollbar ───────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+  /* ── Filter input in table wrap ──────────────────────── */
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .result-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div id="sidebar">
+  <div id="sidebar-header">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      Retrospect
+    </div>
+    <div class="subtitle">memory explorer</div>
+  </div>
+
+  <nav id="nav">
+    <div class="nav-item active" data-tab="overview">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/>
+        <rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>
+      </svg>
+      Overview
+    </div>
+    <div class="nav-item" data-tab="learnings">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 3h12M2 6h9M2 9h12M2 12h7"/>
+      </svg>
+      Learnings
+    </div>
+    <div class="nav-item" data-tab="reflections">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 5.5a5 5 0 1 1-9.95.5L3 6a5 5 0 0 1 10 0v.5"/><path d="M8 6v3.5l2 1.5"/>
+      </svg>
+      Reflections
+    </div>
+    <div class="nav-item" data-tab="evolution">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 12 6 7l3 3 4-6"/><path d="M11 4h3v3"/>
+      </svg>
+      Evolution
+    </div>
+    <div class="nav-item" data-tab="session">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 8c0-3.3 2.7-6 6-6s6 2.7 6 6-2.7 6-6 6-6-2.7-6-6z"/>
+        <path d="M8 5v3.5l2 1"/>
+      </svg>
+      Session
+    </div>
+  </nav>
+
+  <div id="sidebar-footer">
+    <div id="refresh-dot"></div>
+    <span id="refresh-label">live · 5s</span>
+  </div>
+</div>
+
+<!-- Main -->
+<div id="main">
+
+  <!-- Overview -->
+  <div id="tab-overview" class="tab-panel active">
+    <div class="page-title">Overview</div>
+    <div class="page-subtitle">Memory layer summary for this project</div>
+    <div class="card-grid" id="overview-cards"></div>
+    <div class="section-title">Totals</div>
+    <div class="card-grid" id="quick-stats"></div>
+    <div class="section-title">Last Session</div>
+    <div id="session-kv" class="kv-block"></div>
+  </div>
+
+  <!-- Learnings -->
+  <div id="tab-learnings" class="tab-panel">
+    <div class="page-title">Learnings</div>
+    <div class="page-subtitle">Memory entries by layer</div>
+    <div class="layer-tabs" id="layer-tabs"></div>
+    <div class="table-toolbar">
+      <div class="search-bar" style="flex:1;max-width:340px;margin:0">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <circle cx="6.5" cy="6.5" r="4"/><path d="M11 11l3 3"/>
+        </svg>
+        <input type="text" id="search-input" placeholder="Filter entries…" autocomplete="off">
+      </div>
+      <span class="result-count" id="result-count"></span>
+    </div>
+    <div id="learnings-table-wrap"></div>
+  </div>
+
+  <!-- Reflections -->
+  <div id="tab-reflections" class="tab-panel">
+    <div class="page-title">Reflections</div>
+    <div class="page-subtitle">Failure analyses and corrections — newest first</div>
+    <div id="reflections-list" class="timeline"></div>
+  </div>
+
+  <!-- Evolution -->
+  <div id="tab-evolution" class="tab-panel">
+    <div class="page-title">Evolution</div>
+    <div class="page-subtitle">Memory progression and skill growth over time</div>
+    <div id="evolution-list" class="timeline"></div>
+  </div>
+
+  <!-- Session -->
+  <div id="tab-session" class="tab-panel">
+    <div class="page-title">Session</div>
+    <div class="page-subtitle">Current session summary and recent events</div>
+    <div class="section-title" style="margin-top:0">Summary</div>
+    <div id="session-detail-kv" class="kv-block"></div>
+    <div class="section-title">
+      Recent Events <span style="color:var(--text-muted);font-weight:400">(last 20)</span>
+    </div>
+    <div id="events-list" class="events-list"></div>
+  </div>
+
+</div>
+
+<script>
+const LAYERS = ['session','user','repo','failure','meta','evolution']
+const LAYER_COLORS = {
+  session:'blue', user:'green', repo:'teal',
+  failure:'red', meta:'yellow', evolution:'purple'
+}
+
+let currentLayer = 'session'
+let allData = {}
+let searchFilter = ''
+
+// ── Navigation (keyboard 1-5 + click) ─────────────────
+const navItems = document.querySelectorAll('.nav-item')
+function setTab(tab) {
+  navItems.forEach(n => n.classList.toggle('active', n.dataset.tab === tab))
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'tab-' + tab)
+  })
+}
+navItems.forEach(item => item.addEventListener('click', () => setTab(item.dataset.tab)))
+document.addEventListener('keydown', e => {
+  const n = parseInt(e.key)
+  if (n >= 1 && n <= 5 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const tabs = ['overview','learnings','reflections','evolution','session']
+    setTab(tabs[n - 1])
+  }
+})
+
+// ── Search ─────────────────────────────────────────────
+document.getElementById('search-input').addEventListener('input', e => {
+  searchFilter = e.target.value.toLowerCase()
+  renderLearningsTable(allData['memory_' + currentLayer] || [])
+})
+
+// ── Layer tabs ─────────────────────────────────────────
+function buildLayerTabs() {
+  const wrap = document.getElementById('layer-tabs')
+  wrap.innerHTML = ''
+  LAYERS.forEach(layer => {
+    const entries = allData['memory_' + layer] || []
+    const btn = document.createElement('button')
+    btn.className = 'layer-btn' + (layer === currentLayer ? ' active' : '')
+    btn.innerHTML = `${layer} <span class="count">${entries.length}</span>`
+    btn.addEventListener('click', () => {
+      currentLayer = layer
+      document.querySelectorAll('.layer-btn').forEach(b => b.classList.remove('active'))
+      btn.classList.add('active')
+      searchFilter = ''
+      document.getElementById('search-input').value = ''
+      renderLearningsTable(allData['memory_' + layer] || [])
+    })
+    wrap.appendChild(btn)
+  })
+}
+
+// ── Helpers ────────────────────────────────────────────
+function confBadge(val) {
+  const n = parseFloat(val)
+  if (isNaN(n)) return `<span class="badge badge-gray">—</span>`
+  const cls = n >= 0.85 ? 'green' : n >= 0.70 ? 'yellow' : 'red'
+  const fill = n >= 0.85 ? 'var(--green)' : n >= 0.70 ? 'var(--yellow)' : 'var(--red)'
+  return `<span class="conf-wrap">
+    <span class="badge badge-${cls}">${Math.round(n * 100)}%</span>
+    <span class="conf-bar-bg"><span class="conf-bar-fill" style="width:${Math.round(n*100)}%;background:${fill}"></span></span>
+  </span>`
+}
+
+function layerBadge(layer) {
+  const col = LAYER_COLORS[layer] || 'gray'
+  return `<span class="badge badge-${col}">${layer}</span>`
+}
+
+function targetBadge(t) {
+  if (!t) return ''
+  if (t.includes('CLAUDE') || t.includes('claude')) return `<span class="badge badge-blue">${t}</span>`
+  if (t.includes('user'))   return `<span class="badge badge-green">${t}</span>`
+  if (t.includes('repo'))   return `<span class="badge badge-teal">${t}</span>`
+  if (t.includes('fail'))   return `<span class="badge badge-red">${t}</span>`
+  if (t.includes('meta'))   return `<span class="badge badge-yellow">${t}</span>`
+  if (t.includes('evol'))   return `<span class="badge badge-purple">${t}</span>`
+  return `<span class="badge badge-gray">${t}</span>`
+}
+
+function trunc(s, n=120) {
+  if (!s) return '—'
+  s = String(s)
+  return s.length > n ? s.slice(0, n) + '…' : s
+}
+
+function fmtDate(ts) {
+  if (!ts) return '—'
+  try {
+    const d = new Date(ts)
+    return d.toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })
+  } catch { return String(ts) }
+}
+
+const emptyIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/>
+</svg>`
+
+function empty(msg, hint='') {
+  return `<div class="empty-state">${emptyIcon}<div class="msg">${msg}</div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`
+}
+
+// ── Render: Overview ───────────────────────────────────
+function renderOverview(overview, session) {
+  const cards = document.getElementById('overview-cards')
+  cards.innerHTML = LAYERS.map(l => `
+    <div class="card layer-${l}">
+      <div class="card-label">${l}</div>
+      <div class="card-value">${overview[l] ?? 0}</div>
+    </div>`).join('')
+
+  const qs = document.getElementById('quick-stats')
+  const totalLearnings = LAYERS.reduce((s, l) => s + (overview[l] || 0), 0)
+  qs.innerHTML = `
+    <div class="card">
+      <div class="card-label">Total Learnings</div>
+      <div class="card-value">${totalLearnings}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Reflections</div>
+      <div class="card-value">${overview.reflections ?? 0}</div>
+    </div>`
+
+  renderSessionKV('session-kv', session)
+}
+
+function renderSessionKV(id, session) {
+  const el = document.getElementById(id)
+  if (!session || !Object.keys(session).length) {
+    el.innerHTML = empty('No session data', 'Session data appears after a run completes')
+    return
+  }
+  const priority = ['triggerPhrases','editCount','fileEdits','toolErrors','totalEvents','toolCallCount','endTime','startTime','taskSummary','sessionId','repository','generatedAt']
+  const seen = new Set()
+  let rows = ''
+  const render = (k, v) => {
+    if (seen.has(k)) return
+    seen.add(k)
+    if (typeof v === 'object') v = JSON.stringify(v)
+    rows += `<div class="kv-row"><span class="kv-key">${k}</span><span class="kv-val">${String(v)}</span></div>`
+  }
+  for (const k of priority) { if (k in session) render(k, session[k]) }
+  for (const k of Object.keys(session)) render(k, session[k])
+  el.innerHTML = rows || empty('No fields in session data')
+}
+
+// ── Render: Learnings table ────────────────────────────
+function renderLearningsTable(entries) {
+  const wrap = document.getElementById('learnings-table-wrap')
+  const countEl = document.getElementById('result-count')
+
+  let filtered = entries
+  if (searchFilter) {
+    filtered = entries.filter(e => {
+      const hay = JSON.stringify(e).toLowerCase()
+      return hay.includes(searchFilter)
+    })
+  }
+
+  countEl.textContent = searchFilter ? `${filtered.length} of ${entries.length}` : `${entries.length} entries`
+
+  if (!Array.isArray(filtered) || filtered.length === 0) {
+    wrap.innerHTML = searchFilter
+      ? empty('No matches', 'Try a different search term')
+      : empty('No entries in this layer', 'Learnings are written as Claude runs tasks')
+    return
+  }
+
+  wrap.innerHTML = `<table class="data-table">
+    <thead><tr>
+      <th>Layer</th>
+      <th>Content</th>
+      <th>Confidence</th>
+      <th>Date</th>
+    </tr></thead>
+    <tbody id="learnings-tbody"></tbody>
+  </table>`
+
+  const tbody = document.getElementById('learnings-tbody')
+  filtered.forEach(e => {
+    const content = e.content || e.text || e.value || JSON.stringify(e)
+    const type = e.type || e.category || currentLayer
+    const conf = e.confidence ?? e.score ?? null
+    const date = e.timestamp || e.date || e.createdAt || ''
+
+    const tr = document.createElement('tr')
+    tr.innerHTML = `
+      <td>${layerBadge(type)}</td>
+      <td style="max-width:420px">
+        <span class="expand-chevron">▶</span>
+        <span style="font-family:var(--font-mono);font-size:12px;margin-left:5px">${trunc(content)}</span>
+      </td>
+      <td>${conf !== null ? confBadge(conf) : '<span class="badge badge-gray">—</span>'}</td>
+      <td style="color:var(--text-muted);font-size:12px">${fmtDate(date)}</td>`
+
+    const expandTr = document.createElement('tr')
+    expandTr.className = 'expand-row'
+    expandTr.style.display = 'none'
+    expandTr.innerHTML = `<td colspan="4"><div class="expand-content"></div></td>`
+    expandTr.querySelector('.expand-content').textContent = typeof e === 'string' ? e : JSON.stringify(e, null, 2)
+
+    tr.addEventListener('click', () => {
+      const open = expandTr.style.display !== 'none'
+      expandTr.style.display = open ? 'none' : 'table-row'
+      tr.classList.toggle('expanded', !open)
+    })
+
+    tbody.appendChild(tr)
+    tbody.appendChild(expandTr)
+  })
+}
+
+// ── Render: Reflections ────────────────────────────────
+function renderReflections(items) {
+  const el = document.getElementById('reflections-list')
+  if (!Array.isArray(items) || items.length === 0) {
+    el.innerHTML = empty('No reflections yet', 'Generated after task failures or corrections')
+    return
+  }
+  const sorted = [...items].sort((a, b) => new Date(b.timestamp||0) - new Date(a.timestamp||0))
+  el.innerHTML = sorted.map(r => {
+    const target = r.recommended_target || r.target || ''
+    let cls = 'target-other'
+    if (target.includes('CLAUDE') || target.includes('claude')) cls = 'target-claude'
+    else if (target.includes('user'))   cls = 'target-user'
+    else if (target.includes('repo'))   cls = 'target-repo'
+    else if (target.includes('fail'))   cls = 'target-failure'
+    else if (target.includes('meta'))   cls = 'target-meta'
+    else if (target.includes('evol'))   cls = 'target-evolution'
+
+    return `<div class="timeline-item ${cls}">
+      <div class="timeline-meta">
+        ${targetBadge(target)}
+        <span class="timeline-ts">${fmtDate(r.timestamp)}</span>
+        ${r.confidence != null ? confBadge(r.confidence) : ''}
+      </div>
+      <div class="timeline-task">${r.task || r.summary || 'Untitled'}</div>
+      ${r.failure ? `<div class="timeline-field"><span class="field-label">Failure</span><span class="field-val">${trunc(r.failure, 240)}</span></div>` : ''}
+      ${r.correction ? `<div class="timeline-field"><span class="field-label">Fix</span><span class="field-val">${trunc(r.correction, 240)}</span></div>` : ''}
+    </div>`
+  }).join('')
+}
+
+// ── Render: Evolution ──────────────────────────────────
+function renderEvolution(items) {
+  const el = document.getElementById('evolution-list')
+  if (!Array.isArray(items) || items.length === 0) {
+    el.innerHTML = empty('No evolution data yet', 'Tracks skill and memory changes over time')
+    return
+  }
+  const sorted = [...items].sort((a, b) => new Date(b.timestamp||b.date||0) - new Date(a.timestamp||a.date||0))
+  el.innerHTML = sorted.map(e => {
+    const content = e.content || e.text || e.value || JSON.stringify(e)
+    return `<div class="timeline-item target-evolution">
+      <div class="timeline-meta">
+        ${layerBadge(e.type || 'evolution')}
+        <span class="timeline-ts">${fmtDate(e.timestamp || e.date)}</span>
+        ${e.confidence != null ? confBadge(e.confidence) : ''}
+      </div>
+      <div class="timeline-task">${trunc(content, 320)}</div>
+    </div>`
+  }).join('')
+}
+
+// ── Render: Session tab ────────────────────────────────
+function renderSessionTab(session, events) {
+  renderSessionKV('session-detail-kv', session)
+
+  const el = document.getElementById('events-list')
+  const last20 = Array.isArray(events) ? events.slice(-20).reverse() : []
+  if (last20.length === 0) {
+    el.innerHTML = empty('No events', 'Events are logged as Claude runs')
+    return
+  }
+  el.innerHTML = last20.map(ev => {
+    const ts = ev.timestamp ? fmtDate(ev.timestamp) : ''
+    const type = ev.type || ev.event || ev.kind || '?'
+    const msg = ev.message || ev.data || ev.file_path || ev.raw || ''
+    return `<div class="event-row">
+      <span class="event-ts">${ts}</span>
+      <span class="event-type">${trunc(type, 28)}</span>
+      <span class="event-msg">${trunc(typeof msg === 'string' ? msg : JSON.stringify(msg), 200)}</span>
+    </div>`
+  }).join('')
+}
+
+// ── Fetch + refresh indicator ──────────────────────────
+let lastFetch = Date.now()
+const dot = document.getElementById('refresh-dot')
+const label = document.getElementById('refresh-label')
+
+function updateLabel() {
+  const ago = Math.round((Date.now() - lastFetch) / 1000)
+  label.textContent = ago < 2 ? 'just updated' : `updated ${ago}s ago`
+}
+setInterval(updateLabel, 1000)
+
+async function fetchAll() {
+  dot.classList.add('refreshing')
+  try {
+    const [overview, session, reflections, events, ...memories] = await Promise.allSettled([
+      fetch('/api/overview').then(r => r.json()),
+      fetch('/api/session').then(r => r.json()),
+      fetch('/api/reflections').then(r => r.json()),
+      fetch('/api/events').then(r => r.json()),
+      ...LAYERS.map(l => fetch(`/api/memory/${l}`).then(r => r.json()))
+    ])
+
+    const get = res => res.status === 'fulfilled' ? res.value : null
+
+    const ov   = get(overview)     || {}
+    const sess = get(session)      || {}
+    const refs = get(reflections)  || []
+    const evts = get(events)       || []
+
+    LAYERS.forEach((l, i) => { allData['memory_' + l] = get(memories[i]) || [] })
+
+    renderOverview(ov, sess)
+    buildLayerTabs()
+    renderLearningsTable(allData['memory_' + currentLayer] || [])
+    renderReflections(refs)
+    renderEvolution(allData['memory_evolution'] || [])
+    renderSessionTab(sess, evts)
+    lastFetch = Date.now()
+  } finally {
+    dot.classList.remove('refreshing')
+  }
+}
+
+// ── Init ───────────────────────────────────────────────
+fetchAll()
+setInterval(fetchAll, 5000)
+</script>
+</body>
+</html>

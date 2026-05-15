@@ -12,13 +12,26 @@ The user wants to:
 
 ## Step 1 — Discover the Instruction Landscape
 
-Run in parallel:
+Run in parallel to find all instruction sources — both Claude Code and other AI harnesses:
 ```bash
+# Claude Code
 find . -name "CLAUDE.md" -not -path "*/node_modules/*"
 find . -name "AGENTS.md" -not -path "*/node_modules/*"
 find . -name "SKILL.md" -not -path "*/node_modules/*"
 find . -name "hooks.json" -not -path "*/node_modules/*"
+ls ~/.claude/ 2>/dev/null          # global Claude Code memory + settings
+find ~/.claude/projects -name "*.md" 2>/dev/null  # per-project auto-memory
+
+# Other harnesses
+find . -name ".cursorrules" -not -path "*/node_modules/*"
+find . -name ".windsurfrules" -not -path "*/node_modules/*"
+find . -name "copilot-instructions.md" -not -path "*/node_modules/*"
+find . -name "DEVIN.md" -not -path "*/node_modules/*"
+find . -name ".openhands_instructions" -not -path "*/node_modules/*"
+find . -name "CONVENTIONS.md" -not -path "*/node_modules/*"
 ```
+
+Note which harnesses are present — this shapes the conflict detection and routing in the steps below.
 
 Also call `mcp__retrospect__memory_list` with no filter to get all memory entries.
 
@@ -41,6 +54,9 @@ For each pair of instruction sources, check:
 | Hook vs skill | Does a hook duplicate what a skill does — or contradict it? |
 | AGENTS.md vs skill | Is the delegated agent actually defined? |
 | Memory vs CLAUDE.md | Does a memory entry directly contradict a current rule? |
+| CLAUDE.md vs .cursorrules | Do Claude Code and Cursor instructions conflict? |
+| CLAUDE.md vs copilot-instructions.md | Same rule stated differently in both? Or contradicted? |
+| Cross-harness coverage | Is a critical constraint in Claude Code but missing from Cursor/Copilot (or vice versa)? |
 
 A **conflict** requires one of them to change. An **overlap** is fine but worth noting.
 
@@ -74,12 +90,17 @@ Call `mcp__retrospect__memory_read` with `layer: "failure"`. Look for repeated p
 - Skills: [N] — [list of names]
 - Hooks: [N hook bindings in hooks.json]
 - Memory entries: [N total]
+- Other harnesses: [list any .cursorrules, .windsurfrules, copilot-instructions.md, etc. found]
 
 ### Conflicts (must resolve)
 
 | Source A | Source B | Conflict | Recommendation |
 |----------|----------|----------|----------------|
 | ... | ... | ... | ... |
+
+### Cross-Harness Gaps
+[Rules present in CLAUDE.md but missing from Cursor/Copilot/etc., or vice versa]
+[Conflicts between harnesses — e.g., .cursorrules says X, CLAUDE.md says opposite]
 
 ### Soft Conflicts (review recommended)
 [list — include confidence]

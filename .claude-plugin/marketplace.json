@@ -1,0 +1,18 @@
+{
+  "name": "retrospect-plugin",
+  "owner": {
+    "name": "Bar Nuri",
+    "email": "barnu@checkpoint.com"
+  },
+  "metadata": {
+    "description": "Reflective self-improvement, memory evolution, and instruction-architecture optimization system for Claude Code.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "retrospect",
+      "description": "Reflective self-improvement, memory evolution, and instruction-architecture optimization system for Claude Code. One skill (/retrospect) with modes for session analysis, learning, memory inspection, architecture review, and workflow evolution.",
+      "source": "./"
+    }
+  ]
+}

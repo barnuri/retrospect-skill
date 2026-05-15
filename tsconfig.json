@@ -13,6 +13,6 @@
     "sourceMap": true,
     "resolveJsonModule": true
   },
-  "include": ["mcp/**/*.ts", "hooks/**/*.ts"],
+  "include": ["mcp/**/*.ts", "hooks/**/*.ts", "ui/server.ts"],
   "exclude": ["node_modules", "dist", "tests"]
 }

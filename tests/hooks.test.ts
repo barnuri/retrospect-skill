@@ -52,6 +52,42 @@ describe("after-edit hook", () => {
   });
 });
 
+describe("after-error hook", () => {
+  it("returns valid JSON and exits 0 for a tool error", () => {
+    const { stdout, exitCode } = runHook("after-error.js", {
+      tool_name: "Bash",
+      tool_response: {
+        isError: true,
+        content: [{ type: "text", text: "permission denied" }],
+      },
+    });
+    expect(exitCode).toBe(0);
+    expect(() => JSON.parse(stdout)).not.toThrow();
+  });
+
+  it("returns empty object for a successful tool response (no error)", () => {
+    const { stdout, exitCode } = runHook("after-error.js", {
+      tool_name: "Bash",
+      tool_response: {
+        isError: false,
+        content: [{ type: "text", text: "ok" }],
+      },
+    });
+    expect(exitCode).toBe(0);
+    const parsed = JSON.parse(stdout);
+    expect(parsed).toEqual({});
+  });
+
+  it("returns empty object when tool_response is absent", () => {
+    const { stdout, exitCode } = runHook("after-error.js", {
+      tool_name: "Read",
+    });
+    expect(exitCode).toBe(0);
+    const parsed = JSON.parse(stdout);
+    expect(parsed).toEqual({});
+  });
+});
+
 describe("before-command hook", () => {
   it("returns systemMessage when trigger phrase is in prompt", () => {
     const { stdout, exitCode } = runHook("before-command.js", {

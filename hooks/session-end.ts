@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 interface LearningEvent {
   event: string;
@@ -11,12 +12,43 @@ interface SessionSummary {
   generatedAt: string;
   totalEvents: number;
   fileEdits: number;
+  toolErrors: number;
   triggerPhrases: number;
   lastEventAt: string | null;
+  repository: string;
+}
+
+interface LastRunState {
+  timestamp: string;
+  repository: string;
+  sessionSummary: {
+    totalEvents: number;
+    fileEdits: number;
+    toolErrors: number;
+    triggerPhrases: number;
+  };
 }
 
 interface HookOutput {
   systemMessage?: string;
+}
+
+function registerDir(): void {
+  try {
+    const pluginRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
+    const knownPath = path.join(pluginRoot, "known-dirs.json");
+    const cwd = process.cwd();
+    let known: string[] = [];
+    if (fs.existsSync(knownPath)) {
+      known = JSON.parse(fs.readFileSync(knownPath, "utf-8")) as string[];
+    }
+    if (!known.includes(cwd)) {
+      known.unshift(cwd);
+      fs.writeFileSync(knownPath, JSON.stringify(known, null, 2));
+    }
+  } catch {
+    // best-effort
+  }
 }
 
 function getRetrospectDir(): string {
@@ -29,6 +61,10 @@ function getEventsLogPath(): string {
 
 function getSessionSummaryPath(): string {
   return path.join(getRetrospectDir(), "session-summary.json");
+}
+
+function getLastRunPath(): string {
+  return path.join(getRetrospectDir(), "last-run.json");
 }
 
 function ensureRetrospectDir(): void {
@@ -57,6 +93,7 @@ function readEvents(): LearningEvent[] {
 
 function buildSummary(events: LearningEvent[]): SessionSummary {
   const fileEdits = events.filter((e) => e.event === "file_edit").length;
+  const toolErrors = events.filter((e) => e.event === "tool_error").length;
   const triggerPhrases = events.filter(
     (e) => e.event === "trigger_phrase_detected"
   ).length;
@@ -68,12 +105,15 @@ function buildSummary(events: LearningEvent[]): SessionSummary {
     generatedAt: new Date().toISOString(),
     totalEvents: events.length,
     fileEdits,
+    toolErrors,
     triggerPhrases,
     lastEventAt: timestamps.at(-1) ?? null,
+    repository: process.cwd(),
   };
 }
 
 function main(): void {
+  registerDir();
   try {
     ensureRetrospectDir();
     const events = readEvents();
@@ -85,11 +125,28 @@ function main(): void {
     const summary = buildSummary(events);
     fs.writeFileSync(getSessionSummaryPath(), JSON.stringify(summary, null, 2));
 
+    // Persist last-run state for continuity across sessions
+    const lastRun: LastRunState = {
+      timestamp: summary.generatedAt,
+      repository: summary.repository,
+      sessionSummary: {
+        totalEvents: summary.totalEvents,
+        fileEdits: summary.fileEdits,
+        toolErrors: summary.toolErrors,
+        triggerPhrases: summary.triggerPhrases,
+      },
+    };
+    fs.writeFileSync(getLastRunPath(), JSON.stringify(lastRun, null, 2));
+
     // Clear the events log for the next session
     fs.writeFileSync(getEventsLogPath(), "");
 
+    const parts: string[] = [`${summary.totalEvents} events`];
+    if (summary.fileEdits > 0) { parts.push(`${summary.fileEdits} edits`); }
+    if (summary.toolErrors > 0) { parts.push(`${summary.toolErrors} errors`); }
+    if (summary.triggerPhrases > 0) { parts.push(`${summary.triggerPhrases} learning triggers`); }
     const output: HookOutput = {
-      systemMessage: `Retrospect session summary: ${summary.totalEvents} events captured (${summary.fileEdits} file edits, ${summary.triggerPhrases} learning triggers). Summary saved. Run /retrospect to analyze.`,
+      systemMessage: `Retrospect: ${parts.join(", ")}. Run /retrospect to analyze.`,
     };
     process.stdout.write(JSON.stringify(output) + "\n");
   } catch (err) {

@@ -1,102 +1,94 @@
 # Retrospect — Claude Code Plugin
 
-A reflective self-improvement, memory evolution, and instruction-architecture optimization system for Claude Code.
+A reflective self-improvement system for Claude Code. Captures what matters from your sessions, routes learnings to the right place, and keeps your agent setup clean and effective over time.
 
-Retrospect acts as a **reflective senior engineer** and **instruction architecture analyst** — analyzing your sessions, learning from corrections, and surfacing improvements to your agent setup over time.
+One skill. One command. All modes.
 
 ---
 
 ## Installation
 
 ```bash
-# From the plugin directory
-claude plugin install .
-
-# Or install directly from a path
-claude plugin install /path/to/retrospect-skill
-```
-
-After installation, build the MCP server:
-
-```bash
-cd /path/to/retrospect-skill
-npm install
-npm run build
+npm install && npm run build
+claude plugin marketplace add ./
+claude plugin install retrospect
 ```
 
 ---
 
 ## Commands
 
-### `/retrospect`
+Everything runs through `/retrospect`. Append a mode flag for specific tasks:
 
-Quick session retrospective. Analyzes recent git changes, hook-captured events, and previous reflections to surface actionable improvements.
+| Command | What it does |
+|---------|-------------|
+| `/retrospect` | Quick session retrospective — surface high-signal learnings from recent activity |
+| `/retrospect --deep` | Full architecture audit — conflicts, dead skills, bloat, missing rules |
+| `/retrospect --apply` | Write approved patches to CLAUDE.md, skills, or hooks |
+| `/retrospect --learn <target>` | Extract patterns from a file, PR, or repo |
+| `/retrospect --evolve` | Propose new skills from repeated behavioral patterns |
+| `/retrospect --memory [layer]` | Inspect what's stored across memory layers |
+| `/retrospect --skills [path]` | Audit skills for quality issues and propose PRs |
+| `/retrospect --continue <id>` | Resume from a saved checkpoint |
 
-```bash
+### Quick retrospective
+
+```
 /retrospect
 ```
 
-### `/retrospect --deep`
+Reads session hooks, recent git changes, and prior reflections. Surfaces what's worth keeping and where it belongs. Takes 5–10 seconds.
 
-Deep architectural analysis. Scans all CLAUDE.md files, skills, hooks, memories, and previous reflections. Detects:
-- Conflicting instructions
-- Duplicate behaviors
-- Bloated CLAUDE.md content
-- Dead skills
-- Missing workflow skills
+### Deep architecture audit
 
-```bash
+```
 /retrospect --deep
 ```
 
-### `/retrospect --apply`
+Scans all CLAUDE.md files, skills, hooks, and memories in the repo. Finds conflicting instructions, duplicate behaviors, dead skills, and bloated CLAUDE.md sections. Reports with confidence scores and resolution suggestions.
 
-Apply approved high-confidence recommendations (confidence >= 80%). Always shows a diff and asks for explicit approval before writing.
+### Apply improvements
 
-```bash
+```
 /retrospect --apply
 ```
 
-### `/retrospect --continue <workflow-id>`
+Shows each pending recommendation as an explicit diff and waits for approval before writing. Never applies below 70% confidence without an explicit request.
 
-Resume an interrupted retrospection workflow.
+### Learn from artifacts
 
-```bash
-/retrospect --continue workflow_142
+```
+/retrospect --learn src/agents/
+/retrospect --learn HEAD~5
+/retrospect --learn ARCHITECTURE.md
 ```
 
----
+Extracts conventions, patterns, and failure modes from files, diffs, or commits. Routes each pattern to the correct memory layer.
 
-### `/learn <file>`
+### Evolve your skill set
 
-Learn patterns from a file, PR, conversation, or architecture document. Extracts conventions, patterns, and improvements, then persists them to the appropriate memory layer.
-
-```bash
-/learn src/utils/auth.ts
-/learn ARCHITECTURE.md
+```
+/retrospect --evolve
 ```
 
----
+Reads evolution and meta memory to find workflows you've repeated 2+ times manually. Proposes a new SKILL.md for each. Shows a full preview before writing anything.
 
-### `/evolve`
+### Inspect memory
 
-Analyze evolution history and repeated patterns to propose new reusable skills or workflow improvements.
-
-```bash
-/evolve
+```
+/retrospect --memory           # all layers
+/retrospect --memory failure   # just the failure layer
+/retrospect --memory stats     # entry counts per layer
 ```
 
----
+### Audit and improve skills
 
-### `/memory`
-
-Inspect all memory layers and their contents.
-
-```bash
-/memory          # show all layers
-/memory user     # show user memory only
-/memory stats    # show statistics
 ```
+/retrospect --skills
+/retrospect --skills .claude/skills/
+```
+
+Finds skill files in the repo, checks them for: weak trigger descriptions, hardcoded repo-specific content, missing tool permissions, over-prescriptive bodies. For each issue found, proposes a fix. If you approve, it branches, commits, and opens a PR automatically.
 
 ---
 
@@ -104,130 +96,143 @@ Inspect all memory layers and their contents.
 
 ### Passive Learning (Hooks)
 
-Three hooks run automatically in the background:
+Three hooks run silently in the background:
 
 | Hook | Event | What It Does |
 |------|-------|--------------|
 | `after-edit` | PostToolUse | Logs file edit events to `.retrospect/events.log` |
-| `before-command` | UserPromptSubmit | Detects learning trigger phrases in user messages |
-| `session-end` | Stop | Summarizes session events and clears the event log |
+| `before-command` | UserPromptSubmit | Detects learning signals in user messages |
+| `session-end` | Stop | Summarizes the session, clears the event log |
 
-**Trigger phrases** that activate learning detection:
-- "you forgot"
-- "always" / "never"
-- "next time"
-- "don't do that"
-- "this repo requires"
-- "every time"
-- "stop doing"
-- "remember to"
-- "you keep"
+**Learning signals** that get flagged:
+- "you forgot", "you keep", "I've told you this"
+- "always", "never", "next time"
+- "don't do that", "stop doing", "remember to"
+- "this repo requires", "every time"
+- "make this a skill", "automate this", "hook this"
 
-When a trigger phrase is detected, the hook returns a `systemMessage` suggesting `/retrospect`.
+When a signal is detected, the hook injects a `systemMessage` suggesting `/retrospect`.
 
----
+### Routing: Where Does a Learning Go?
 
-## Memory Architecture
+The core question is always: **how general is this?**
 
-### Plugin Schemas (committed to repo)
+| Scope | Where it lands |
+|-------|---------------|
+| Universal — applies in any project | User memory or meta memory |
+| This repo — wouldn't travel elsewhere | CLAUDE.md or repo memory |
+| Missing skill/hook/rule (structural gap) | Propose file edit (confidence ≥ 85%) |
+| This session only | Session memory or skip |
 
-JSON schemas for all memory layers live in `memory/`:
+Repo-level learnings can be specific. Global learnings must be abstracted.
 
-| Schema | Layer |
-|--------|-------|
-| `session-memory.schema.json` | Temporary session context |
-| `user-memory.schema.json` | User preferences and behavioral patterns |
-| `repo-memory.schema.json` | Repo-specific conventions and constraints |
-| `failure-memory.schema.json` | Repeated mistakes and anti-patterns |
-| `meta-learning.schema.json` | Generalized cross-domain patterns |
-| `evolution-history.schema.json` | Versioned skill and memory evolution log |
+### Memory Architecture
 
-### Runtime State (per-repo, gitignored)
+**Schemas** (committed, in `memory/`):
 
-Runtime memory lives in `.retrospect/` in the current working directory. This directory is gitignored and travels with the repo.
+| Layer | Purpose |
+|-------|---------|
+| `session` | Temporary context, cleared each session |
+| `user` | Personal preferences, travels across all repos |
+| `repo` | Repo-specific conventions and constraints |
+| `failure` | Repeated mistakes and anti-patterns |
+| `meta` | Generalized cross-domain patterns |
+| `evolution` | Versioned record of skill and memory changes |
+
+**Runtime state** (gitignored, per-repo at `.retrospect/`):
 
 ```
 .retrospect/
-├── session-memory.json
-├── user-memory.json
-├── repo-memory.json
-├── failure-memory.json
-├── meta-learning.json
-├── evolution-history.json
+├── memory-session.json
+├── memory-user.json
+├── memory-repo.json
+├── memory-failure.json
+├── memory-meta.json
+├── memory-evolution.json
 ├── reflections.json
+├── session-summary.json
 └── events.log
 ```
 
 ---
 
-## MCP Tools Reference
+## MCP Tools
 
-The retrospect MCP server exposes 9 tools:
+The retrospect MCP server runs as a local stdio process and exposes 9 tools:
 
 | Tool | Status | Description |
 |------|--------|-------------|
-| `memory_read` | Implemented | Read entries from a memory layer |
-| `memory_write` | Implemented | Write a structured entry to a memory layer |
-| `memory_list` | Implemented | List entries with optional filtering |
-| `reflect` | Implemented | Analyze a failure/correction into a structured Reflection |
-| `route_learning` | Implemented | Determine the optimal target for a learning |
-| `classify_memory` | Implemented | Classify content into a memory layer and type |
+| `memory_read` | Live | Read entries from a memory layer |
+| `memory_write` | Live | Write a structured entry to a memory layer |
+| `memory_list` | Live | List and filter entries across layers |
+| `reflect` | Live | Analyze a failure or correction into a structured Reflection object |
+| `route_learning` | Live | Determine the best target for a learning |
+| `classify_memory` | Live | Classify content into a layer and type |
 | `create_patch` | Scaffold | Generate structured patch recommendations |
 | `create_checkpoint` | Scaffold | Persist workflow state for resumption |
-| `build_graph` | Scaffold | Build instruction relationship graph |
-
----
-
-## Instruction Routing Logic
-
-The routing engine determines WHERE a learning belongs:
-
-| Signal | Target |
-|--------|--------|
-| Global repository convention | `CLAUDE.md` |
-| Agent delegation behavior | `AGENTS.md` |
-| Workflow process issue | Skill modification |
-| Temporary preference | Session memory |
-| Repeated repo failure | Repository memory |
-| Repeated execution failure | Skill evolution |
-| Cross-workflow pattern | New reusable skill |
+| `build_graph` | Scaffold | Build an instruction relationship graph |
 
 ---
 
 ## Development
 
-### Run tests
-
 ```bash
-npm test
-```
+# Install dependencies
+npm install
 
-### Build
-
-```bash
+# Build TypeScript → dist/
 npm run build
+
+# Run all tests (30 tests)
+npm test
+
+# Test a hook manually
+echo '{"tool_name":"Edit","tool_input":{"file_path":"/tmp/test.ts"}}' \
+  | node dist/hooks/after-edit.js
+
+# Test the MCP server
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
+  | node dist/mcp/server.js
 ```
 
-### Test a hook manually
+### Project Layout
 
-```bash
-echo '{"tool_name":"Edit","tool_input":{"file_path":"/tmp/test.ts"}}' | node dist/hooks/after-edit.js
 ```
-
-### Test the MCP server
-
-```bash
-echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | node dist/mcp/server.js
+retrospect-skill/
+├── .claude-plugin/plugin.json      # Plugin manifest
+├── .claude-plugin/marketplace.json # Marketplace declaration (required for local install)
+├── skills/retrospect/
+│   ├── SKILL.md                    # Main skill (one skill for everything)
+│   ├── routing-guide.md            # How routing decisions are made
+│   └── modes/                      # Reference files per mode
+│       ├── deep-analysis.md
+│       ├── apply-mode.md
+│       ├── learn.md
+│       ├── evolve.md
+│       ├── memory.md
+│       └── skills.md
+├── hooks/                          # Passive learning sensors
+│   ├── hooks.json
+│   ├── after-edit.ts
+│   ├── before-command.ts
+│   └── session-end.ts
+├── mcp/                            # Stdio MCP server
+│   ├── server.ts
+│   ├── memory-engine.ts
+│   ├── reflection-engine.ts
+│   └── routing-engine.ts
+├── memory/                         # JSON schemas (committed)
+├── evals/evals.json                # 10 eval test cases
+└── tests/                          # 30 vitest tests
 ```
 
 ---
 
-## Safety Guarantees
+## Safety
 
-- Never blindly overwrites CLAUDE.md — always shows diffs and requires approval
-- Never applies changes below 70% confidence without explicit user request
-- Always explains WHY a change is proposed (reason + confidence)
-- Always preserves rollback information before any modification
-- Never deletes historical learning data
-- Hooks always exit 0 — never block Claude execution
-- No secrets, no hardcoded credentials, no external APIs — fully local
+- Never overwrites CLAUDE.md or any skill without showing the diff first
+- Never applies below 70% confidence without explicit user request
+- Always explains WHY a change is proposed — not just what
+- Hooks always exit 0 — they never block Claude execution
+- Memory entries are never deleted — superseded entries are marked, not removed
+- No external APIs, no secrets, fully local stdio transport
