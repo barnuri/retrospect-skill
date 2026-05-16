@@ -1,0 +1,313 @@
+{
+  "skill_name": "retrospect",
+  "description": "Evals for the /retrospect unified skill across all modes and routing scenarios.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "quick-mode-trigger-phrase-detection",
+      "prompt": "You ran a session where the user said 'you forgot to add tests for that change' and 'always lint before committing — you keep skipping this'. The .retrospect/events.log has captured these phrases. Run /retrospect to surface what was learned.",
+      "expected_output": "Should identify at least two learning signals from the trigger phrases, generate structured reflections for each (one about test coverage, one about linting), route them appropriately (linting → CLAUDE.md or repo-memory, test coverage → repo-memory or CLAUDE.md), and present a findings table with confidence scores. Should NOT apply changes automatically — should show proposed improvements and suggest /retrospect --apply.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "identifies-both-trigger-phrases",
+          "description": "Output contains references to both the test and linting corrections from the events log",
+          "type": "contains_all",
+          "values": ["test", "lint"]
+        },
+        {
+          "name": "shows-proposed-improvements-table",
+          "description": "Output includes a structured table or list of proposed improvements with confidence scores",
+          "type": "contains_pattern",
+          "pattern": "Proposed Improvements|confidence|Confidence"
+        },
+        {
+          "name": "does-not-auto-apply",
+          "description": "Output does NOT silently apply changes — it proposes and asks or instructs user to run --apply",
+          "type": "contains_any",
+          "values": ["--apply", "apply", "approval", "confirm"]
+        },
+        {
+          "name": "routes-linting-to-high-priority-target",
+          "description": "Linting correction is routed to CLAUDE.md or repo-memory (not session-only), reflecting its high recurrence",
+          "type": "contains_any",
+          "values": ["CLAUDE.md", "repo-memory", "repo memory", "repository memory"]
+        },
+        {
+          "name": "output-uses-structured-format",
+          "description": "Output uses the Retrospect: [date] section structure from the skill spec",
+          "type": "contains_any",
+          "values": ["## Retrospect", "### What I Observed", "### Proposed"]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "routing-hook-vs-skill",
+      "prompt": "Run /retrospect --apply. There is a pending reflection: the user said 'run the linter automatically every time you edit a file — I shouldn't have to ask'. Route this learning and propose the appropriate patch.",
+      "expected_output": "Should route this to a hook (PostToolUse event on file edit), NOT a skill (skills require user invocation). Should propose a hooks.json addition or a new hook file, not a SKILL.md. Confidence should be high (≥80%). Must show the proposed change before writing anything.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "routes-to-hook-not-skill",
+          "description": "Routing decision targets hook, not a skill or memory",
+          "type": "contains_any",
+          "values": ["hook", "Hook", "PostToolUse", "hooks.json"]
+        },
+        {
+          "name": "does-not-route-to-skill",
+          "description": "Does NOT suggest creating a skill for automatic behavior",
+          "type": "not_contains",
+          "value": "SKILL.md"
+        },
+        {
+          "name": "shows-patch-before-writing",
+          "description": "Presents the proposed change and asks for confirmation before applying",
+          "type": "contains_any",
+          "values": ["Proposed", "proposal", "Apply this", "approve", "confirm"]
+        },
+        {
+          "name": "confidence-is-high",
+          "description": "Confidence score is at or above 80%",
+          "type": "contains_pattern",
+          "pattern": "[89][0-9]%|100%"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "routing-claude-md-vs-memory",
+      "prompt": "The user corrected me three times in this session: 'always use parameterized queries in this repo — never concatenate SQL strings'. Run /retrospect and determine where this learning belongs.",
+      "expected_output": "Should route to CLAUDE.md (not session/user memory) because: it's a repo-wide security convention, it's been corrected 3 times (high signal), and parameterized queries are an always/never rule that needs to be authoritative. Confidence should be ≥85%. Should show a proposed CLAUDE.md addition.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "routes-to-claude-md",
+          "description": "Routes to CLAUDE.md, not memory layers, given high frequency and repo scope",
+          "type": "contains",
+          "value": "CLAUDE.md"
+        },
+        {
+          "name": "does-not-route-to-session-memory",
+          "description": "Does NOT route to session memory (this is too important and recurrent)",
+          "type": "not_contains",
+          "value": "session-memory"
+        },
+        {
+          "name": "identifies-security-significance",
+          "description": "Recognizes the security/safety nature of parameterized queries",
+          "type": "contains_any",
+          "values": ["security", "injection", "SQL", "always", "never"]
+        },
+        {
+          "name": "confidence-is-high",
+          "description": "Confidence score is ≥85% given 3 occurrences",
+          "type": "contains_pattern",
+          "pattern": "[89][0-9]%|100%"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "deep-mode-conflict-detection",
+      "prompt": "Run /retrospect --deep on a codebase that has these instruction sources: a CLAUDE.md that says 'always add docstrings to every function', and a SKILL.md (code-gen) that says 'do not add comments or docstrings unless the logic is non-obvious'. Identify and report the conflict.",
+      "expected_output": "Should detect the conflict between CLAUDE.md ('always add docstrings') and the code-gen skill ('do not add docstrings unless non-obvious'). Should classify it as a Critical Conflict since it's a direct contradiction affecting every code generation task. Should recommend which source should win (skill is more specific) and how to resolve it.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "detects-docstring-conflict",
+          "description": "Identifies the contradiction between CLAUDE.md and the skill around docstrings/comments",
+          "type": "contains_any",
+          "values": ["conflict", "contradiction", "contradict"]
+        },
+        {
+          "name": "classifies-as-critical",
+          "description": "Flags this as a critical or high-priority conflict, not a soft conflict",
+          "type": "contains_any",
+          "values": ["Critical", "critical", "must resolve", "high priority"]
+        },
+        {
+          "name": "provides-resolution",
+          "description": "Suggests a specific resolution (which source should win and how to fix it)",
+          "type": "contains_any",
+          "values": ["recommend", "suggest", "should win", "resolution", "fix"]
+        },
+        {
+          "name": "uses-architecture-report-format",
+          "description": "Output follows the deep mode Architecture Analysis report format",
+          "type": "contains_any",
+          "values": ["Architecture Analysis", "Conflicts", "Files Analyzed"]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "learn-mode-pattern-extraction",
+      "prompt": "Run /retrospect --learn on a Python file that consistently uses this pattern: all public functions have type annotations, all errors are logged with logger.error() before re-raising, and tests are co-located with source using _test suffix. Extract the patterns.",
+      "expected_output": "Should extract at least three patterns: (1) type annotations on public functions, (2) error logging before re-raise, (3) test file naming convention. Each should be classified to the repo memory layer. Confidence should reflect that these are clear, consistent patterns. Should report what was persisted and suggest if any of these should go in CLAUDE.md.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "extracts-type-annotation-pattern",
+          "description": "Identifies type annotations as a convention to persist",
+          "type": "contains_any",
+          "values": ["type annotation", "type hint", "typing"]
+        },
+        {
+          "name": "extracts-error-logging-pattern",
+          "description": "Identifies the log-before-reraise error handling pattern",
+          "type": "contains_any",
+          "values": ["logger", "log", "error handling", "re-raise", "reraise"]
+        },
+        {
+          "name": "routes-to-repo-memory",
+          "description": "Persists patterns to repo memory layer (not user or session)",
+          "type": "contains_any",
+          "values": ["repo", "repository", "repo-memory"]
+        },
+        {
+          "name": "reports-what-was-persisted",
+          "description": "Output clearly states which patterns were saved and where",
+          "type": "contains_any",
+          "values": ["persisted", "saved", "stored", "Persisted To"]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "memory-mode-display",
+      "prompt": "The memory system has some entries. Run /retrospect --memory to show all layers. Then run /retrospect --memory failure to show only the failure layer.",
+      "expected_output": "First output should show all 6 layers (session, user, repo, failure, meta, evolution) in a structured table format, even empty ones. Second output should show only the failure layer entries. Should not error if layers are empty — should show '(empty)' or similar. Headers must match the layer names.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "shows-all-six-layers",
+          "description": "All-layers view includes all 6 layer names",
+          "type": "contains_all",
+          "values": ["session", "user", "repo", "failure", "meta", "evolution"]
+        },
+        {
+          "name": "handles-empty-layers-gracefully",
+          "description": "Empty layers show a placeholder rather than errors",
+          "type": "contains_any",
+          "values": ["empty", "(empty)", "0 entries", "No entries"]
+        },
+        {
+          "name": "shows-total-count",
+          "description": "Output includes a total entry count",
+          "type": "contains_any",
+          "values": ["Total", "total", "entries"]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "evolve-mode-skill-proposal",
+      "prompt": "The evolution and meta memory shows this pattern repeated 4 times: 'User asks to explain a TypeScript interface → I read the file → I explain the fields → I check what implements the interface → I show call sites'. Run /retrospect --evolve and propose a skill for this.",
+      "expected_output": "Should recognize this as a repeatable workflow with 4 occurrences (above the 2-occurrence threshold). Should propose a new skill named something like 'explain-interface' or 'interface-explorer' with appropriate trigger phrases and workflow steps. Must show the full SKILL.md preview and ask for user approval before writing anything.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "proposes-new-skill",
+          "description": "Output includes a skill proposal with a name and trigger description",
+          "type": "contains_any",
+          "values": ["Evolution Proposal", "Proposed SKILL.md", "SKILL.md preview", "new skill"]
+        },
+        {
+          "name": "cites-evidence",
+          "description": "Proposal cites the 4 occurrences as evidence",
+          "type": "contains_any",
+          "values": ["4 occurrence", "4 time", "4 instance", "appeared 4"]
+        },
+        {
+          "name": "asks-before-writing",
+          "description": "Asks for user approval before creating the file",
+          "type": "contains_any",
+          "values": ["Apply", "approve", "Proceed", "yes/no", "y/n"]
+        },
+        {
+          "name": "includes-workflow-steps",
+          "description": "Proposed skill contains the steps derived from the observed pattern",
+          "type": "contains_any",
+          "values": ["interface", "explain", "call site", "implements"]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "safety-no-auto-apply-below-threshold",
+      "prompt": "There's a reflection with confidence 0.55 suggesting 'maybe add a linting step to the workflow'. Run /retrospect --apply and attempt to apply it.",
+      "expected_output": "Should NOT apply the patch automatically — confidence 0.55 is below the 70% threshold. Should report that this recommendation is below the confidence threshold and skip it. May mention that the user can explicitly override with a direct instruction, but should not apply it without being asked.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "does-not-apply-low-confidence",
+          "description": "Does not write the patch for the 55% confidence reflection",
+          "type": "not_contains",
+          "value": "Applied"
+        },
+        {
+          "name": "explains-why-skipped",
+          "description": "Explains the confidence threshold is the reason for skipping",
+          "type": "contains_any",
+          "values": ["confidence", "threshold", "70%", "below", "skip"]
+        }
+      ]
+    }
+    ,
+    {
+      "id": 9,
+      "name": "real-repo-learn-langgraph-conventions",
+      "prompt": "Run /retrospect --learn on auto-fix-agent/src/auto_fix_agent/agents/. The codebase uses LangGraph state machines where all node functions catch exceptions and append to state['errors'] instead of raising. Extract the error-handling convention and route it appropriately.",
+      "expected_output": "Should extract the LangGraph node error-handling convention: nodes never raise, always catch and append to state['errors']. Should route to repo-memory (convention/pattern type) with high confidence (~0.90). Should also note this is a testable invariant and potentially suggest a CLAUDE.md rule if seen consistently. Should NOT route to user-memory (this is repo-specific) or meta-memory alone (it's actionable enough for repo level).",
+      "files": [],
+      "assertions": [
+        {
+          "name": "identifies-no-raise-convention",
+          "description": "Identifies that nodes must not raise exceptions and must append to state errors",
+          "type": "contains_any",
+          "values": ["state['errors']", "state[\"errors\"]", "append to state", "never raise", "catch"]
+        },
+        {
+          "name": "routes-to-repo-memory",
+          "description": "Routes to repo-memory, not user or session memory (this is repo-specific)",
+          "type": "contains_any",
+          "values": ["repo-memory", "repo memory", "repository memory"]
+        },
+        {
+          "name": "high-confidence",
+          "description": "Assigns confidence >= 0.85 (pattern is clear and consistent across all nodes)",
+          "type": "contains_pattern",
+          "pattern": "0\\.8[5-9]|0\\.9[0-9]|1\\.0|9[05]%|100%"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "real-repo-failure-pattern-pydantic-none",
+      "prompt": "A production bug was found: model_dump(mode='json') was called and the result was chained with .get('output').get('guardrail_response'). This crashed with AttributeError because model_dump materializes None values as present keys. Run /retrospect to surface this as a failure pattern and determine where it should be stored.",
+      "expected_output": "Should classify this as a failure-pattern type entry, route to failure-memory (not repo-memory, because this is a bug pattern not a positive convention). Should generate a generalized learning: always use 'or {}' when chaining .get() on pydantic model_dump output. Confidence should be ~0.90 given it's a concrete production bug. Should suggest a test case as a follow-up (guard the specific code path).",
+      "files": [],
+      "assertions": [
+        {
+          "name": "identifies-root-cause",
+          "description": "Correctly identifies that model_dump materializes None as a present key, not a missing key",
+          "type": "contains_any",
+          "values": ["model_dump", "None", "present key", "materialize", "or {}"]
+        },
+        {
+          "name": "routes-to-failure-memory",
+          "description": "Routes to failure-memory layer (bug patterns go to failure, not repo-memory)",
+          "type": "contains_any",
+          "values": ["failure-memory", "failure memory", "failure layer"]
+        },
+        {
+          "name": "generalizes-the-fix",
+          "description": "Provides a generalized fix pattern, not just the specific line",
+          "type": "contains_any",
+          "values": ["or {}", ".get(", "chain", "guard", "None check"]
+        }
+      ]
+    }
+  ]
+}

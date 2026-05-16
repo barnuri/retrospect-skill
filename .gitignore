@@ -1,0 +1,7 @@
+**/agent-spec
+node_modules/
+dist/
+.retrospect/
+*.js.map
+known-dirs.json
+.playwright-mcp
