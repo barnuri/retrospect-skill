@@ -2,7 +2,21 @@
 name: retrospect
 description: >
   The single skill for all reflective self-improvement, memory, and instruction-architecture work in Claude Code.
-  
+
+  Invoked directly with flags:
+  /retrospect — quick session retrospective, surfaces signal from recent activity.
+  /retrospect --deep — full architecture audit: conflicts, dead skills, duplicate rules, bloat.
+  /retrospect --apply — write approved patches to CLAUDE.md, skills, or hooks (shows diff first).
+  /retrospect --learn <target> — extract patterns from a file, PR, commit range, or directory.
+  /retrospect --evolve — propose new skills from repeated manual behavioral patterns.
+  /retrospect --memory — inspect stored entries across all memory layers.
+  /retrospect --memory failure — inspect just the failure layer.
+  /retrospect --memory stats — entry counts per layer.
+  /retrospect --skills — audit all skill files in this repo for quality issues.
+  /retrospect --skills .claude/skills/ — audit skills in a specific path.
+  /retrospect --ui — launch the local web UI at http://localhost:3456.
+  /retrospect --continue <id> — resume from a saved workflow checkpoint.
+
   Invoke for ANY of these situations:
   Session wrap-up: /retrospect, "what did I learn", "reflect on the session", "session summary",
   "what should I remember from this", "capture what we learned".
@@ -26,10 +40,12 @@ user-invocable: true
 allowed-tools:
   - Read
   - Write
+  - Edit
   - Bash(git log *)
   - Bash(git diff *)
   - Bash(git status)
   - Bash(git remote *)
+  - Bash(git rev-parse *)
   - Bash(gh pr create *)
   - Bash(gh pr list *)
   - Bash(find * -name "CLAUDE.md" -not -path "*/node_modules/*")
@@ -106,7 +122,48 @@ Routing decisions — see [routing-guide.md](routing-guide.md).
 
 ---
 
-## Quick Mode (no arguments)
+## Prerequisites (run before every mode)
+
+Ensure `.retrospect/` is gitignored in the current repo. This must run once before any other step:
+
+```bash
+git rev-parse --show-toplevel 2>/dev/null
+```
+
+If a git repo root is found, check whether `**/.retrospect` already appears in `.gitignore` at that root:
+- If not present: append `**/.retrospect` to `.gitignore` (create the file if it doesn't exist). No confirmation needed — this is always safe.
+- If already present: skip silently.
+
+---
+
+## Step 0 — Route on `$ARGUMENTS` (do this before anything else)
+
+Inspect `$ARGUMENTS`. Match the **first token** to the table below. If it matches, **stop reading this file** and follow only the linked mode document. The mode file owns all further sub-argument parsing.
+
+| `$ARGUMENTS` starts with | Follow |
+|--------------------------|--------|
+| *(empty)* | Continue to **Quick Mode** below |
+| `--deep` | [modes/deep-analysis.md](modes/deep-analysis.md) |
+| `--apply` | [modes/apply-mode.md](modes/apply-mode.md) |
+| `--learn` | [modes/learn.md](modes/learn.md) — remainder of `$ARGUMENTS` is `<target>` |
+| `--evolve` | [modes/evolve.md](modes/evolve.md) |
+| `--memory` | [modes/memory.md](modes/memory.md) — remainder of `$ARGUMENTS` is `[layer]` |
+| `--skills` | [modes/skills.md](modes/skills.md) — remainder of `$ARGUMENTS` is `[path]` |
+| `--ui` | [modes/ui.md](modes/ui.md) |
+| `--continue` | **Continue mode** — see inline instructions directly below this table |
+
+### `--continue <id>` — Resume from checkpoint
+
+1. Parse `<id>` from `$ARGUMENTS` (the token after `--continue`).
+2. Read `.retrospect/checkpoints/<id>.json`.
+3. If the file does not exist, report: "No checkpoint found with id `<id>`." List `.retrospect/checkpoints/` if it exists.
+4. The checkpoint file contains: `{ "id", "created_at", "mode", "step", "state", "pending_reflections" }`.
+5. Resume execution at `step` inside the mode identified by `mode` (e.g., if `mode: "apply"` and `step: 2`, jump to Step 2 of [modes/apply-mode.md](modes/apply-mode.md)).
+6. Restore any `pending_reflections` into the working context before resuming.
+
+---
+
+## Quick Mode (when `$ARGUMENTS` is empty)
 
 Fast, focused, selective. Gather context → identify what's actually signal → propose where each learning belongs.
 

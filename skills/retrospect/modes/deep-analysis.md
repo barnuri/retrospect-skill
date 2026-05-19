@@ -60,14 +60,50 @@ For each pair of instruction sources, check:
 
 A **conflict** requires one of them to change. An **overlap** is fine but worth noting.
 
-## Step 4 — Dead Skill Detection
+## Step 4 — Skill Health Check
 
+### Dead skills
 A skill is potentially dead if:
 - Its `description:` doesn't match any common user phrase
 - No hook or skill references it
 - The failure memory has no entries pointing to it
 
 Flag it as a candidate for removal or consolidation — don't remove without asking.
+
+### Missing skills (new skill candidates)
+A pattern is worth becoming a new skill when ALL of these hold:
+- It appears in `failure` or `meta` memory **2+ times** across sessions
+- It involves a clear sequence of **2 or more steps** (not a single tool call)
+- No existing skill already covers it
+- It is currently executed manually every session
+
+For each candidate: name it, sketch its trigger phrase, and mark it as "Propose creation."
+
+### Stale skills (needs update)
+Check each existing skill for:
+- **Description mismatch** — the description doesn't match how users actually phrase requests → propose rewrite
+- **Missing tool permissions** — the skill body references a tool not in `allowed-tools` → silent mid-workflow failure
+- **Repo-specific content inline** — the body references specific file paths, project names, or team conventions from one repo (these belong in that repo's CLAUDE.md, not in the skill)
+- **Steps the skill could automate via hooks** — if a skill step is "always do X after editing file Y," that's a hook candidate
+
+Flag each stale skill with the specific issue and a proposed fix.
+
+## Step 4b — Hook Gap Detection
+
+Read `.claude/settings.json` (or `hooks.json` if present). Identify which events are already wired (PostToolUse, PreToolUse, Stop, UserPromptSubmit).
+
+Then evaluate gaps by checking what events are NOT wired:
+
+| Missing hook | Signal that it's needed |
+|-------------|------------------------|
+| `Stop` hook | No session summary is captured automatically |
+| `PostToolUse` on Edit/Write | Corrections after edits are not captured as learning signals |
+| `UserPromptSubmit` | Trigger phrases ("you always", "I told you") go undetected |
+| `PostToolUse` on Bash error | Failed commands are not logged to failure memory |
+
+For each gap: state the event, what it should do, and whether a hook already exists for it somewhere (check all `hooks.json` files found in Step 1).
+
+Flag as "Hook missing" or "Hook present but incomplete."
 
 ## Step 5 — Bloat Detection
 
@@ -76,9 +112,19 @@ Look for CLAUDE.md content that would be better as:
 - A hook (passive, event-driven behavior)
 - Memory (session-specific, not universal)
 
-## Step 6 — Read Failure Memory
+## Step 6 — Read Failure Memory and Map to Structural Gaps
 
-Call `mcp__retrospect__memory_read` with `layer: "failure"`. Look for repeated patterns that suggest a systemic gap (e.g., the same file type causing errors repeatedly suggests a missing skill or hook).
+Call `mcp__retrospect__memory_read` with `layer: "failure"`. Do not just list entries — actively map each recurring pattern to a structural recommendation:
+
+| Failure pattern | Structural recommendation |
+|----------------|--------------------------|
+| Same file type causes repeated errors | Missing skill or hook for that file type |
+| Same correction given 2+ times | Should be a CLAUDE.md rule (if universal) or skill step (if multi-step) |
+| Skill invoked but wrong output repeatedly | Skill description mismatch or missing tool permission |
+| User says "you forgot to X" more than once | Missing PostToolUse or Stop hook to enforce X automatically |
+| Manual multi-step workflow repeated | Candidate for new skill (cross-check against Step 4 missing skills) |
+
+Also call `mcp__retrospect__memory_read` with `layer: "meta"` and apply the same mapping. Meta patterns with 2+ occurrences that map to a structural gap are the highest-confidence improvement candidates.
 
 ## Step 7 — Produce the Architecture Report
 
@@ -105,14 +151,25 @@ Call `mcp__retrospect__memory_read` with `layer: "failure"`. Look for repeated p
 ### Soft Conflicts (review recommended)
 [list — include confidence]
 
-### Dead Skills (candidates for removal)
-[list, with reason]
+### Skill Health
+**Dead (remove/consolidate):**
+[list with reason]
+
+**Missing (create):**
+[list — pattern source, occurrence count, proposed trigger phrase]
+
+**Stale (update):**
+[list — skill name, specific issue (description mismatch / missing tool / repo-specific content / hook candidate), proposed fix]
+
+### Hook Coverage
+**Present:** [list wired events]
+**Missing:** [list gaps with recommended event + action]
 
 ### Bloat in CLAUDE.md
 [list — suggest better home for each item]
 
-### Missing Skills (gaps)
-[patterns from failure memory that suggest a skill should exist]
+### Failure → Structural Gap Mapping
+[recurring failure patterns mapped to the skill/hook/rule that would fix them]
 
 ### Recommendations (prioritized)
 | # | Change | Impact | Confidence |
