@@ -10,7 +10,6 @@
   "skills": [
     "./skills/retrospect"
   ],
-  "hooks": "./hooks/hooks.json",
   "mcpServers": {
     "retrospect": {
       "type": "stdio",
