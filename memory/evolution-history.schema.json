@@ -5,20 +5,62 @@
   "type": "array",
   "items": {
     "type": "object",
-    "required": ["id", "timestamp", "type", "content", "tags", "confidence", "source"],
+    "required": [
+      "id",
+      "timestamp",
+      "type",
+      "content",
+      "tags",
+      "confidence",
+      "source"
+    ],
     "properties": {
-      "id": { "type": "string", "format": "uuid" },
-      "timestamp": { "type": "string", "format": "date-time" },
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time"
+      },
       "type": {
         "type": "string",
-        "examples": ["skill-creation", "skill-modification", "memory-update", "claude-md-update", "hook-update"]
+        "examples": [
+          "skill-creation",
+          "skill-modification",
+          "memory-update",
+          "claude-md-update",
+          "hook-update"
+        ]
       },
-      "content": { "type": "string" },
-      "tags": { "type": "array", "items": { "type": "string" } },
-      "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
-      "source": { "type": "string" },
-      "targetFile": { "type": "string" },
-      "previousVersion": { "type": "string", "description": "Snapshot of previous content for rollback" }
+      "content": {
+        "type": "string"
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "source": {
+        "type": "string"
+      },
+      "context": {
+        "type": "string",
+        "description": "50-100 token situational summary for improved retrieval"
+      },
+      "targetFile": {
+        "type": "string"
+      },
+      "previousVersion": {
+        "type": "string",
+        "description": "Snapshot of previous content for rollback"
+      }
     }
   }
 }

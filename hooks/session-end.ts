@@ -112,13 +112,39 @@ function buildSummary(events: LearningEvent[]): SessionSummary {
   };
 }
 
+function archiveAndClearEvents(): void {
+  const logPath = getEventsLogPath();
+  if (!fs.existsSync(logPath)) { return; }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const archivePath = path.join(getRetrospectDir(), `events-${today}.log`);
+  fs.copyFileSync(logPath, archivePath);
+  fs.writeFileSync(logPath, "");
+
+  // Delete archives older than 7 days
+  const dir = getRetrospectDir();
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  try {
+    for (const file of fs.readdirSync(dir)) {
+      if (!file.startsWith("events-") || !file.endsWith(".log")) { continue; }
+      const filePath = path.join(dir, file);
+      const stat = fs.statSync(filePath);
+      if (stat.mtimeMs < cutoff) {
+        fs.unlinkSync(filePath);
+      }
+    }
+  } catch {
+    // best-effort cleanup
+  }
+}
+
 function main(): void {
   registerDir();
   try {
     ensureRetrospectDir();
     const events = readEvents();
     if (events.length === 0) {
-      process.stdout.write("{}\n");
+      process.stdout.write(JSON.stringify({ suppressOutput: true }) + "\n");
       process.exit(0);
     }
 
@@ -138,8 +164,8 @@ function main(): void {
     };
     fs.writeFileSync(getLastRunPath(), JSON.stringify(lastRun, null, 2));
 
-    // Clear the events log for the next session
-    fs.writeFileSync(getEventsLogPath(), "");
+    // Archive events log before clearing, keep last 7 days
+    archiveAndClearEvents();
 
     const parts: string[] = [`${summary.totalEvents} events`];
     if (summary.fileEdits > 0) { parts.push(`${summary.fileEdits} edits`); }

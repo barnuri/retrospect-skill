@@ -1,5 +1,9 @@
 import type { Reflection, ReflectionTarget } from "./reflection-engine.js";
 
+const CONFIDENCE_MEMORY = 0.7;
+const CONFIDENCE_FILE_EDIT = 0.85;
+const CONFIDENCE_REPO_PATTERN = 0.6;
+
 export type RoutingAction = "append" | "create" | "modify" | "memory_write";
 
 export interface RoutingDecision {
@@ -22,7 +26,7 @@ const ROUTING_RULES: readonly RoutingRule[] = [
     matches: (r) =>
       r.scope === "repo" &&
       r.recommended_target === "claude_md" &&
-      r.confidence >= 0.7,
+      r.confidence >= CONFIDENCE_MEMORY,
     decide: (r) => ({
       target: "CLAUDE.md",
       targetPath: "./CLAUDE.md",
@@ -49,7 +53,7 @@ const ROUTING_RULES: readonly RoutingRule[] = [
     name: "cross-workflow-to-new-skill",
     matches: (r) =>
       r.scope === "global" ||
-      (r.confidence >= 0.85 && r.recommended_target === "skill"),
+      (r.confidence >= CONFIDENCE_FILE_EDIT && r.recommended_target === "skill"),
     decide: (r) => ({
       target: "new-skill",
       targetPath: ".claude/skills/",
@@ -99,7 +103,7 @@ const ROUTING_RULES: readonly RoutingRule[] = [
     matches: (r) =>
       r.scope === "repo" &&
       r.recommended_target === "memory" &&
-      r.confidence >= 0.6,
+      r.confidence >= CONFIDENCE_REPO_PATTERN,
     decide: (r) => ({
       target: "repo-memory",
       targetPath: ".retrospect/repo-memory.json",

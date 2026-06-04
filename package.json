@@ -4,6 +4,7 @@
   "description": "Reflective self-improvement, memory evolution, and instruction-architecture optimization system for Claude Code.",
   "type": "module",
   "scripts": {
+    "postinstall": "bun run build",
     "build": "tsc && vite build && bun run sync-cache",
     "sync-cache": "bun scripts/sync-cache.js",
     "dev": "tsx",

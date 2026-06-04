@@ -24,6 +24,7 @@ export interface MemoryEntry {
   readonly timestamp: string;
   readonly type: string;
   readonly content: string;
+  readonly context?: string;
   readonly tags: readonly string[];
   readonly confidence: number;
   readonly source: string;
@@ -33,6 +34,7 @@ export interface MemoryFilter {
   readonly layer?: MemoryLayer;
   readonly type?: string;
   readonly tags?: readonly string[];
+  readonly tagMode?: "any" | "all";
   readonly minConfidence?: number;
 }
 
@@ -79,7 +81,8 @@ export function readMemory(layer: MemoryLayer): MemoryEntry[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
-  } catch {
+  } catch (err) {
+    process.stderr.write(`[retrospect] Failed to parse memory file ${filePath}: ${err instanceof Error ? err.message : String(err)}\n`);
     return [];
   }
   if (!Array.isArray(parsed)) {
@@ -135,10 +138,12 @@ export function writeMemory(
 ): MemoryEntry {
   assertValidLayer(layer);
   ensureRetrospectDir();
+  const timestamp = new Date().toISOString();
   const fullEntry: MemoryEntry = {
     id: randomUUID(),
-    timestamp: new Date().toISOString(),
+    timestamp,
     ...entry,
+    context: entry.context ?? `Written at ${timestamp}. Source: ${entry.source}`,
   };
   const existing = readMemory(layer);
   const updated = [...existing, fullEntry];
@@ -175,10 +180,11 @@ export function listMemories(filter: MemoryFilter = {}): Array<{
         continue;
       }
       if (filter.tags != null && filter.tags.length > 0) {
-        const hasAllTags = filter.tags.every((tag) =>
-          entry.tags.includes(tag)
-        );
-        if (!hasAllTags) { continue; }
+        const mode = filter.tagMode ?? "all";
+        const matches = mode === "any"
+          ? filter.tags.some((tag) => entry.tags.includes(tag))
+          : filter.tags.every((tag) => entry.tags.includes(tag));
+        if (!matches) { continue; }
       }
       results.push({ layer, entry });
     }

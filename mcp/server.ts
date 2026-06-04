@@ -18,70 +18,63 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
     {
       name: "memory_read",
-      description: "Read memory entries from a specific layer (session, user, repo, failure, meta, evolution)",
+      description: "Read all entries from a memory layer (session|user|repo|failure|meta|evolution).",
       inputSchema: {
         type: "object" as const,
         properties: {
-          layer: {
-            type: "string",
-            enum: ["session", "user", "repo", "failure", "meta", "evolution"],
-            description: "The memory layer to read from",
-          },
+          layer: { type: "string", enum: ["session", "user", "repo", "failure", "meta", "evolution"] },
         },
         required: ["layer"],
       },
     },
     {
       name: "memory_write",
-      description: "Write a structured learning entry to a memory layer",
+      description: "Write a learning entry to a memory layer. Requires layer, type, content, source.",
       inputSchema: {
         type: "object" as const,
         properties: {
-          layer: {
-            type: "string",
-            enum: ["session", "user", "repo", "failure", "meta", "evolution"],
-          },
-          type: { type: "string", description: "Category of this memory entry" },
-          content: { type: "string", description: "The learning content" },
+          layer: { type: "string", enum: ["session", "user", "repo", "failure", "meta", "evolution"] },
+          type: { type: "string" },
+          content: { type: "string" },
+          context: { type: "string", description: "50-100 token situational summary for better retrieval" },
           tags: { type: "array", items: { type: "string" } },
           confidence: { type: "number", minimum: 0, maximum: 1 },
-          source: { type: "string", description: "Where this memory came from" },
+          source: { type: "string" },
         },
         required: ["layer", "type", "content", "source"],
       },
     },
     {
       name: "memory_list",
-      description: "List memory entries with optional filtering",
+      description: "Filter memory entries by layer, type, tags, or confidence. Use tagMode='any' for OR tag matching.",
       inputSchema: {
         type: "object" as const,
         properties: {
-          layer: {
-            type: "string",
-            enum: ["session", "user", "repo", "failure", "meta", "evolution"],
-          },
+          layer: { type: "string", enum: ["session", "user", "repo", "failure", "meta", "evolution"] },
           type: { type: "string" },
+          tags: { type: "array", items: { type: "string" } },
+          tagMode: { type: "string", enum: ["any", "all"], default: "all" },
           minConfidence: { type: "number", minimum: 0, maximum: 1 },
         },
       },
     },
     {
       name: "reflect",
-      description: "Analyze a failure or correction and generate a structured reflection object",
+      description: "Analyze a correction or failure and return a confidence-scored Reflection with scope and routing target.",
       inputSchema: {
         type: "object" as const,
         properties: {
-          task: { type: "string", description: "What was being attempted" },
-          failure: { type: "string", description: "What went wrong" },
-          correction: { type: "string", description: "The user correction or desired behavior" },
-          persist: { type: "boolean", description: "Whether to save the reflection to disk", default: true },
+          task: { type: "string" },
+          failure: { type: "string" },
+          correction: { type: "string" },
+          persist: { type: "boolean", default: true },
         },
         required: ["task", "correction"],
       },
     },
     {
       name: "route_learning",
-      description: "Determine WHERE a learning should be stored (memory, CLAUDE.md, skill, hook, etc.)",
+      description: "Determine WHERE to store a learning (CLAUDE.md, memory layer, skill, hook). Returns destination and reasoning.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -94,19 +87,19 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     },
     {
       name: "classify_memory",
-      description: "Classify content into the appropriate memory type and layer",
+      description: "Classify content into the appropriate memory layer and type.",
       inputSchema: {
         type: "object" as const,
         properties: {
-          content: { type: "string", description: "Content to classify" },
-          context: { type: "string", description: "Additional context" },
+          content: { type: "string" },
+          context: { type: "string" },
         },
         required: ["content"],
       },
     },
     {
       name: "create_patch",
-      description: "[SCAFFOLD] Generate a patch recommendation for a target file",
+      description: "[SCAFFOLD] Generate a patch recommendation for a target file.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -119,7 +112,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     },
     {
       name: "create_checkpoint",
-      description: "[SCAFFOLD] Persist current workflow state as a checkpoint",
+      description: "[SCAFFOLD] Persist workflow state for resumption.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -132,7 +125,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     },
     {
       name: "build_graph",
-      description: "[SCAFFOLD] Build an instruction relationship graph from CLAUDE.md, skills, hooks, and memories",
+      description: "[SCAFFOLD] Build instruction relationship graph from CLAUDE.md, skills, hooks, and memories.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -184,9 +177,11 @@ function handleMemoryWrite(a: Record<string, unknown>): ToolResponse {
   if (!layer || !content || !source) {
     return err("Required fields missing: layer, content, source");
   }
+  const contextVal = getString(a, "context");
   const entry = writeMemory(layer, {
     type: getString(a, "type") || "general",
     content,
+    ...(contextVal ? { context: contextVal } : {}),
     tags: Array.isArray(a["tags"]) ? (a["tags"] as string[]) : [],
     confidence: typeof a["confidence"] === "number" ? a["confidence"] : 0.7,
     source,
@@ -196,9 +191,12 @@ function handleMemoryWrite(a: Record<string, unknown>): ToolResponse {
 
 function handleMemoryList(a: Record<string, unknown>): ToolResponse {
   const layer = getString(a, "layer") as MemoryLayer | undefined;
+  const tagMode = getString(a, "tagMode");
   return ok(listMemories({
     layer: layer || undefined,
     type: getString(a, "type") || undefined,
+    tags: Array.isArray(a["tags"]) ? (a["tags"] as string[]) : undefined,
+    tagMode: tagMode === "any" || tagMode === "all" ? tagMode : "all",
     minConfidence: typeof a["minConfidence"] === "number" ? a["minConfidence"] : undefined,
   }));
 }

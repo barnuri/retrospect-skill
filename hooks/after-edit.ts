@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 interface ToolInput {
   file_path?: string;
   path?: string;
+  target?: string;
 }
 
 interface HookInput {
@@ -66,18 +67,21 @@ function main(): void {
       inputData = JSON.parse(raw) as HookInput;
     }
   } catch {
-    process.stdout.write("{}\n");
+    process.stdout.write(JSON.stringify({ suppressOutput: true }) + "\n");
     process.exit(0);
   }
 
   const toolName = inputData.tool_name ?? "";
   if (!EDIT_TOOLS.has(toolName)) {
-    process.stdout.write("{}\n");
+    process.stdout.write(JSON.stringify({ suppressOutput: true }) + "\n");
     process.exit(0);
   }
 
   const filePath =
-    inputData.tool_input?.file_path ?? inputData.tool_input?.path ?? "unknown";
+    inputData.tool_input?.file_path ??
+    inputData.tool_input?.path ??
+    inputData.tool_input?.target ??
+    "unknown";
 
   const logEvent: LearningEvent = {
     event: "file_edit",
@@ -92,7 +96,7 @@ function main(): void {
     // Never block Claude on logging failure
   }
 
-  process.stdout.write("{}\n");
+  process.stdout.write(JSON.stringify({ suppressOutput: true }) + "\n");
   process.exit(0);
 }
 

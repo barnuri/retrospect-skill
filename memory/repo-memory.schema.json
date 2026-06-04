@@ -5,16 +5,58 @@
   "type": "array",
   "items": {
     "type": "object",
-    "required": ["id", "timestamp", "type", "content", "tags", "confidence", "source"],
+    "required": [
+      "id",
+      "timestamp",
+      "type",
+      "content",
+      "tags",
+      "confidence",
+      "source"
+    ],
     "properties": {
-      "id": { "type": "string", "format": "uuid" },
-      "timestamp": { "type": "string", "format": "date-time" },
-      "type": { "type": "string", "examples": ["convention", "constraint", "workflow", "pattern"] },
-      "content": { "type": "string" },
-      "tags": { "type": "array", "items": { "type": "string" } },
-      "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
-      "source": { "type": "string" },
-      "repoPath": { "type": "string", "description": "Absolute path to the repo root" }
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "type": {
+        "type": "string",
+        "examples": [
+          "convention",
+          "constraint",
+          "workflow",
+          "pattern"
+        ]
+      },
+      "content": {
+        "type": "string"
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "source": {
+        "type": "string"
+      },
+      "context": {
+        "type": "string",
+        "description": "50-100 token situational summary for improved retrieval"
+      },
+      "repoPath": {
+        "type": "string",
+        "description": "Absolute path to the repo root"
+      }
     }
   }
 }

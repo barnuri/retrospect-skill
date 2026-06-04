@@ -37,10 +37,14 @@ description: >
   "this workflow is repeated, make it a skill", "automate this pattern".
   Also triggers automatically when hooks capture learning signals worth surfacing.
 user-invocable: true
+path:
+  - ".retrospect/**"
 allowed-tools:
+  # -- File tools --
   - Read
   - Write
   - Edit
+  # -- Git tools --
   - Bash(git log *)
   - Bash(git diff *)
   - Bash(git status)
@@ -48,6 +52,7 @@ allowed-tools:
   - Bash(git rev-parse *)
   - Bash(gh pr create *)
   - Bash(gh pr list *)
+  # -- Discovery tools --
   - Bash(find * -name "CLAUDE.md" -not -path "*/node_modules/*")
   - Bash(find * -name "AGENTS.md" -not -path "*/node_modules/*")
   - Bash(find * -name "SKILL.md" -not -path "*/node_modules/*")
@@ -61,8 +66,10 @@ allowed-tools:
   - Bash(ls .retrospect/)
   - Bash(ls ~/.claude/)
   - Bash(find ~/.claude/projects -name "*.md")
+  # -- Process tools --
   - Bash(bun *)
   - Bash(lsof -ti :3456)
+  # -- MCP tools --
   - mcp__retrospect__reflect
   - mcp__retrospect__route_learning
   - mcp__retrospect__memory_read

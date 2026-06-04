@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { TRIGGER_PATTERNS } from "./trigger-phrases.js";
+import type { TriggerPattern } from "./trigger-phrases.js";
 
 export type ReflectionScope = "session" | "user" | "repo" | "global";
 export type ReflectionTarget =
@@ -23,35 +25,6 @@ export interface Reflection {
   readonly generalized_learning: string;
   readonly trigger_phrases: readonly string[];
 }
-
-interface TriggerPattern {
-  readonly phrase: string;
-  readonly weight: number;
-  readonly scopeHint: ReflectionScope;
-  readonly targetHint: ReflectionTarget;
-}
-
-const TRIGGER_PATTERNS: readonly TriggerPattern[] = [
-  { phrase: "you forgot", weight: 0.8, scopeHint: "user", targetHint: "memory" },
-  { phrase: "always", weight: 0.75, scopeHint: "repo", targetHint: "claude_md" },
-  { phrase: "never", weight: 0.75, scopeHint: "repo", targetHint: "claude_md" },
-  { phrase: "next time", weight: 0.7, scopeHint: "user", targetHint: "memory" },
-  { phrase: "don't do that", weight: 0.85, scopeHint: "user", targetHint: "memory" },
-  { phrase: "this repo requires", weight: 0.9, scopeHint: "repo", targetHint: "claude_md" },
-  { phrase: "every time", weight: 0.8, scopeHint: "repo", targetHint: "claude_md" },
-  { phrase: "stop doing", weight: 0.85, scopeHint: "user", targetHint: "memory" },
-  { phrase: "remember to", weight: 0.7, scopeHint: "user", targetHint: "memory" },
-  { phrase: "you keep", weight: 0.8, scopeHint: "user", targetHint: "memory" },
-  { phrase: "automate this", weight: 0.8, scopeHint: "repo", targetHint: "hook" },
-  { phrase: "hook this", weight: 0.85, scopeHint: "repo", targetHint: "hook" },
-  { phrase: "run automatically", weight: 0.8, scopeHint: "repo", targetHint: "hook" },
-  { phrase: "make this a skill", weight: 0.85, scopeHint: "global", targetHint: "skill" },
-  { phrase: "create a skill", weight: 0.85, scopeHint: "global", targetHint: "skill" },
-  { phrase: "add to workflow", weight: 0.8, scopeHint: "repo", targetHint: "skill" },
-  { phrase: "delegate to", weight: 0.85, scopeHint: "global", targetHint: "agents_md" },
-  { phrase: "use a subagent", weight: 0.85, scopeHint: "global", targetHint: "agents_md" },
-  { phrase: "specialized agent", weight: 0.8, scopeHint: "global", targetHint: "agents_md" },
-];
 
 function detectTriggers(text: string): TriggerPattern[] {
   const lower = text.toLowerCase();

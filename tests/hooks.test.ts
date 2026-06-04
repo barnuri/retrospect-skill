@@ -41,14 +41,14 @@ describe("after-edit hook", () => {
     expect(() => JSON.parse(stdout)).not.toThrow();
   });
 
-  it("returns valid JSON and exits 0 for unknown tool (non-edit)", () => {
+  it("returns suppressOutput and exits 0 for unknown tool (non-edit)", () => {
     const { stdout, exitCode } = runHook("after-edit.js", {
       tool_name: "Bash",
       tool_input: { command: "ls" },
     });
     expect(exitCode).toBe(0);
-    const parsed = JSON.parse(stdout);
-    expect(parsed).toEqual({});
+    const parsed = JSON.parse(stdout) as Record<string, unknown>;
+    expect(parsed["suppressOutput"]).toBe(true);
   });
 });
 
@@ -65,7 +65,7 @@ describe("after-error hook", () => {
     expect(() => JSON.parse(stdout)).not.toThrow();
   });
 
-  it("returns empty object for a successful tool response (no error)", () => {
+  it("returns suppressOutput for a successful tool response (no error)", () => {
     const { stdout, exitCode } = runHook("after-error.js", {
       tool_name: "Bash",
       tool_response: {
@@ -74,17 +74,17 @@ describe("after-error hook", () => {
       },
     });
     expect(exitCode).toBe(0);
-    const parsed = JSON.parse(stdout);
-    expect(parsed).toEqual({});
+    const parsed = JSON.parse(stdout) as Record<string, unknown>;
+    expect(parsed["suppressOutput"]).toBe(true);
   });
 
-  it("returns empty object when tool_response is absent", () => {
+  it("returns suppressOutput when tool_response is absent", () => {
     const { stdout, exitCode } = runHook("after-error.js", {
       tool_name: "Read",
     });
     expect(exitCode).toBe(0);
-    const parsed = JSON.parse(stdout);
-    expect(parsed).toEqual({});
+    const parsed = JSON.parse(stdout) as Record<string, unknown>;
+    expect(parsed["suppressOutput"]).toBe(true);
   });
 });
 
@@ -99,12 +99,12 @@ describe("before-command hook", () => {
     expect(parsed.systemMessage).toContain("retrospect");
   });
 
-  it("returns empty object for prompt with no trigger phrases", () => {
+  it("returns suppressOutput for prompt with no trigger phrases", () => {
     const { stdout, exitCode } = runHook("before-command.js", {
       prompt: "make the button blue",
     });
     expect(exitCode).toBe(0);
-    const parsed = JSON.parse(stdout);
-    expect(parsed).toEqual({});
+    const parsed = JSON.parse(stdout) as Record<string, unknown>;
+    expect(parsed["suppressOutput"]).toBe(true);
   });
 });

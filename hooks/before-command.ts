@@ -1,19 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-
-const TRIGGER_PHRASES = [
-  "you forgot",
-  "always",
-  "never",
-  "next time",
-  "don't do that",
-  "this repo requires",
-  "every time",
-  "stop doing",
-  "remember to",
-  "you keep",
-];
+import { TRIGGER_PHRASES } from "../mcp/trigger-phrases.js";
 
 interface HookInput {
   prompt?: string;
@@ -80,7 +68,7 @@ function main(): void {
       inputData = JSON.parse(raw) as HookInput;
     }
   } catch {
-    process.stdout.write("{}\n");
+    process.stdout.write(JSON.stringify({ suppressOutput: true }) + "\n");
     process.exit(0);
   }
 
@@ -88,7 +76,7 @@ function main(): void {
   const triggers = detectTriggers(prompt);
 
   if (triggers.length === 0) {
-    process.stdout.write("{}\n");
+    process.stdout.write(JSON.stringify({ suppressOutput: true }) + "\n");
     process.exit(0);
   }
 

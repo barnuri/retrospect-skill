@@ -15,6 +15,7 @@ interface ErrorEvent {
   event: "tool_error";
   tool: string;
   error: string;
+  command?: string;
   timestamp: string;
 }
 
@@ -68,20 +69,23 @@ function main(): void {
     const raw = fs.readFileSync(process.stdin.fd, "utf-8");
     if (raw.trim()) { input = JSON.parse(raw) as HookInput; }
   } catch {
-    process.stdout.write("{}\n");
+    process.stdout.write(JSON.stringify({ suppressOutput: true }) + "\n");
     process.exit(0);
   }
 
   const errorText = extractErrorText(input);
   if (!errorText) {
-    process.stdout.write("{}\n");
+    process.stdout.write(JSON.stringify({ suppressOutput: true }) + "\n");
     process.exit(0);
   }
 
   const ev: ErrorEvent = {
     event: "tool_error",
     tool: input.tool_name ?? "unknown",
-    error: errorText ?? "unknown error",
+    error: errorText,
+    ...(input.tool_name === "Bash" && typeof input.tool_input?.["command"] === "string"
+      ? { command: input.tool_input["command"] as string }
+      : {}),
     timestamp: new Date().toISOString(),
   };
 
@@ -91,7 +95,7 @@ function main(): void {
     // Never block Claude on logging failure
   }
 
-  process.stdout.write("{}\n");
+  process.stdout.write(JSON.stringify({ suppressOutput: true }) + "\n");
   process.exit(0);
 }
 
