@@ -25,7 +25,7 @@ One skill. One command. All modes.
 ```bash
 git clone https://github.com/barnuri/retrospect-skill
 cd retrospect-skill
-npm install && npm run build
+bun install && bun run build
 claude plugin marketplace add ./
 claude plugin install retrospect
 ```
@@ -251,24 +251,24 @@ The retrospect MCP server runs as a local stdio process (no cloud, no external A
 
 ```bash
 # Install dependencies
-npm install --registry https://registry.npmjs.org
+bun install
 
 # Build TypeScript → dist/
-npm run build
+bun run build
 
 # Run all tests
-npm test
+bun run test
 
 # Test a hook manually
 echo '{"tool_name":"Edit","tool_input":{"file_path":"/tmp/test.ts"}}' \
-  | node dist/hooks/after-edit.js
+  | bun dist/hooks/after-edit.js
 
 echo '{"tool_name":"Bash","tool_response":{"isError":true,"content":[{"type":"text","text":"permission denied"}]}}' \
-  | node dist/hooks/after-error.js
+  | bun dist/hooks/after-error.js
 
 # Test the MCP server
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
-  | node dist/mcp/server.js
+  | bun dist/mcp/server.js
 ```
 
 ### Project layout

@@ -10,7 +10,7 @@ A Claude Code plugin for reflective self-improvement. The core value is routing 
 skills/retrospect/       One skill, all modes via $ARGUMENTS
 hooks/                   Passive sensors (PostToolUse, UserPromptSubmit, Stop)
 mcp/                     Local stdio MCP server — the core intelligence
-ui/                      Optional local web UI (npm run ui)
+ui/                      Optional local web UI (bun run ui)
 ```
 
 Hooks are sensors only. All intelligence lives in the MCP server. The skill orchestrates.
@@ -45,18 +45,18 @@ Never apply below 70% without explicit user request.
 ## Development
 
 ```bash
-npm install --registry https://registry.npmjs.org
-npm run build   # TypeScript → dist/
-npm test        # 30 vitest tests
-npm run ui      # Start optional local UI at localhost:3456
+bun install
+bun run build   # TypeScript → dist/
+bun run test    # 30 vitest tests
+bun run ui      # Start optional local UI at localhost:3456
 ```
 
 ## Testing Hooks Manually
 
 ```bash
 echo '{"tool_name":"Edit","tool_input":{"file_path":"/tmp/test.ts"}}' \
-  | node dist/hooks/after-edit.js
+  | bun dist/hooks/after-edit.js
 
 echo '{"tool_name":"Bash","tool_response":{"isError":true,"content":[{"type":"text","text":"permission denied"}]}}' \
-  | node dist/hooks/after-error.js
+  | bun dist/hooks/after-error.js
 ```

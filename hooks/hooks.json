@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/dist/hooks/after-edit.js",
+            "command": "bun ${CLAUDE_PLUGIN_ROOT}/dist/hooks/after-edit.js",
             "timeout": 10
           }
         ]
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/dist/hooks/after-error.js",
+            "command": "bun ${CLAUDE_PLUGIN_ROOT}/dist/hooks/after-error.js",
             "timeout": 10
           }
         ]
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/dist/hooks/session-end.js",
+            "command": "bun ${CLAUDE_PLUGIN_ROOT}/dist/hooks/session-end.js",
             "timeout": 15
           }
         ]
@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/dist/hooks/before-command.js",
+            "command": "bun ${CLAUDE_PLUGIN_ROOT}/dist/hooks/before-command.js",
             "timeout": 5
           }
         ]

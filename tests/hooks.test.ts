@@ -13,10 +13,10 @@ function runHook(hookFile: string, input: Record<string, unknown>): {
 } {
   const hookPath = path.join(DIST_DIR, "hooks", hookFile);
   if (!fs.existsSync(hookPath)) {
-    throw new Error(`Hook not built: ${hookPath}. Run 'npm run build' first.`);
+    throw new Error(`Hook not built: ${hookPath}. Run 'bun run build' first.`);
   }
   try {
-    const stdout = execSync(`node "${hookPath}"`, {
+    const stdout = execSync(`bun "${hookPath}"`, {
       encoding: "utf-8",
       cwd: os.tmpdir(),
       input: JSON.stringify(input),

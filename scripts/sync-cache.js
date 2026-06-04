@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import { existsSync, cpSync } from 'fs'
 import { join } from 'path'
 import { homedir } from 'os'

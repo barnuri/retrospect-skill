@@ -61,7 +61,7 @@ allowed-tools:
   - Bash(ls .retrospect/)
   - Bash(ls ~/.claude/)
   - Bash(find ~/.claude/projects -name "*.md")
-  - Bash(node *)
+  - Bash(bun *)
   - Bash(lsof -ti :3456)
   - mcp__retrospect__reflect
   - mcp__retrospect__route_learning
@@ -207,6 +207,20 @@ Not every session has learnings worth capturing. Look for:
 
 If nothing stands out — say so. Don't manufacture learnings to fill the output.
 
+**Step 2b — Check for skill candidates**
+
+While scanning for signal, also watch for patterns that warrant a *new or updated skill* — not just a memory entry or CLAUDE.md rule. A skill candidate is a repeatable workflow with 2+ steps that a user manually executes across sessions. Ask yourself:
+
+- Did the same multi-step sequence appear twice or more in the session or reflections?
+- Is there a workflow the user had to describe or re-explain?
+- Is there a correction that implies a missing skill (e.g., "next time, first do X, then Y, then Z")?
+
+For each candidate, immediately assess its scope:
+- **User-scope** — useful across repos and projects, installs globally at `~/.claude/skills/<name>/SKILL.md`
+- **Repo-scope** — specific to this codebase, installs at `.claude/skills/<name>/SKILL.md` in the repo
+
+If you find at least one candidate, surface it in the output as a dedicated `### Skill Suggestions` section (see Step 4). Do not bury it in the improvements table — it is a different category of recommendation.
+
 **Step 3 — Apply the core principle**
 
 For each signal, ask: how general is this? Then call `mcp__retrospect__reflect` and `mcp__retrospect__route_learning` to structure and route it.
@@ -227,8 +241,18 @@ Keep it tight. One short sentence per observation. Confidence matters — show i
 | CLAUDE.md | Add: "..." | 88% | Appeared 3× this session |
 | repo-memory | Store: "..." | 74% | Correction from user, first time |
 
+### Skill Suggestions
+> Only present this section if at least one candidate was found in Step 2b. Omit entirely if none.
+
+**[skill-name]** · [user-scope | repo-scope]
+Trigger: "[the phrase or situation that would invoke this]"
+Evidence: [N occurrences — what you saw]
+Install path: [~/.claude/skills/<name>/SKILL.md | .claude/skills/<name>/SKILL.md]
+Run `/retrospect --evolve` to generate a full proposal with preview.
+
 ### Next Steps
 [/retrospect --apply] to write the ≥85% ones.
+[/retrospect --evolve] if skill suggestions were found above.
 [/retrospect --deep] if you want a full architecture audit.
 Nothing significant found? That's fine — a clean session is good news.
 ```

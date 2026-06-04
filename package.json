@@ -4,13 +4,13 @@
   "description": "Reflective self-improvement, memory evolution, and instruction-architecture optimization system for Claude Code.",
   "type": "module",
   "scripts": {
-    "build": "tsc && vite build && npm run sync-cache",
-    "sync-cache": "node scripts/sync-cache.js",
+    "build": "tsc && vite build && bun run sync-cache",
+    "sync-cache": "bun scripts/sync-cache.js",
     "dev": "tsx",
     "dev:ui": "vite",
     "test": "vitest run --config vitest.config.ts",
-    "start": "npm run build && node dist/mcp/server.js",
-    "ui": "npm run build && node dist/ui/server.js"
+    "start": "bun run build && bun dist/mcp/server.js",
+    "ui": "bun run build && bun dist/ui/server.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",

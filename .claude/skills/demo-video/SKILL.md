@@ -11,8 +11,7 @@ allowed-tools:
   - Write
   - Bash(kill *)
   - Bash(lsof *)
-  - Bash(node *)
-  - Bash(npm *)
+  - Bash(bun *)
   - Bash(mkdir *)
   - Bash(cp *)
   - Bash(rm *)
@@ -38,7 +37,7 @@ Captures screenshots of every tab in the retrospect UI, assembles them into a GI
 
 - `ffmpeg` or ImageMagick `convert` for GIF assembly (check with `which ffmpeg` and `which convert`)
 - Playwright MCP connected (the screenshots are taken through it)
-- The retrospect plugin must be built: `npm run build` in the plugin root
+- The retrospect plugin must be built: `bun run build` in the plugin root
 
 ## Steps
 
@@ -56,13 +55,13 @@ Write realistic `.retrospect/` fixture files so every tab shows meaningful conte
 
 ```bash
 cd <plugin-root>
-node dist/ui-server.js &
+bun dist/ui-server.js &
 sleep 2  # allow server to bind
 ```
 
 Verify it responds: `curl -s http://localhost:3456/api/overview | head -1`
 
-If the server doesn't respond in 5 seconds, check for build errors with `npm run build`.
+If the server doesn't respond in 5 seconds, check for build errors with `bun run build`.
 
 ### Step 4 — Capture screenshots with Playwright
 

@@ -25,12 +25,12 @@ Try in order until one resolves to an existing file:
 1. `$CLAUDE_PLUGIN_ROOT/dist/ui/server.js` — Claude Code sets this env var for installed plugins
 2. Search: `find "$HOME/.claude/plugins" -name "server.js" -path "*/retrospect*/ui/*" 2>/dev/null | head -1`
 
-If neither path exists, tell the user: "The UI hasn't been built yet. Run `npm run build` from the plugin directory, then try again."
+If neither path exists, tell the user: "The UI hasn't been built yet. Run `bun run build` from the plugin directory, then try again."
 
 ## Step 4 — Launch the server
 
 ```bash
-RETROSPECT_DIR=<repo>/.retrospect node <server-path> &
+RETROSPECT_DIR=<repo>/.retrospect bun <server-path> &
 ```
 
 Run in the **background** (`&`) so Claude stays interactive. The server opens the browser automatically.

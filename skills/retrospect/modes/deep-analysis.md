@@ -77,7 +77,13 @@ A pattern is worth becoming a new skill when ALL of these hold:
 - No existing skill already covers it
 - It is currently executed manually every session
 
-For each candidate: name it, sketch its trigger phrase, and mark it as "Propose creation."
+For each candidate: name it, sketch its trigger phrase, classify its scope (see below), and mark it as "Propose creation."
+
+**Scope classification — mandatory for every candidate:**
+- **User-scope**: useful in any repo; install at `~/.claude/skills/<name>/SKILL.md`
+- **Repo-scope**: specific to this codebase's conventions or architecture; install at `.claude/skills/<name>/SKILL.md` (repo root)
+
+If a candidate is repo-scope, note which CLAUDE.md or existing file contains the context that would go into the skill body.
 
 ### Stale skills (needs update)
 Check each existing skill for:
@@ -155,11 +161,23 @@ Also call `mcp__retrospect__memory_read` with `layer: "meta"` and apply the same
 **Dead (remove/consolidate):**
 [list with reason]
 
-**Missing (create):**
-[list — pattern source, occurrence count, proposed trigger phrase]
-
 **Stale (update):**
 [list — skill name, specific issue (description mismatch / missing tool / repo-specific content / hook candidate), proposed fix]
+
+---
+### 💡 Skill Suggestions
+> Omit this section entirely if no candidates were found. Include it even if only one candidate exists.
+
+For each candidate:
+
+**[skill-name]** · [User-scope | Repo-scope]
+- Trigger: "[phrase a user would say]"
+- Evidence: [N occurrences, pattern source]
+- Install path: [~/.claude/skills/<name>/SKILL.md | .claude/skills/<name>/SKILL.md]
+- Why a skill (not a rule): [multi-step workflow / requires conditional logic / not a passive rule]
+
+Run `/retrospect --evolve` to generate full previews for these candidates.
+---
 
 ### Hook Coverage
 **Present:** [list wired events]
